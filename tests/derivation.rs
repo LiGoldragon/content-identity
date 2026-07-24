@@ -12,6 +12,11 @@ struct LogosCoreV2;
 // A third domain with a different context proves domain separation.
 struct NomosCoreV1;
 
+const LOGOS_CORE_V1_SAMPLE: [u8; 32] = [
+    0xa1, 0xd9, 0xc1, 0xf8, 0xb4, 0xe9, 0xa6, 0x4d, 0xcd, 0xa7, 0x0a, 0xe8, 0xb1, 0x9e, 0xb8, 0xe4,
+    0xad, 0x64, 0x05, 0x44, 0xe8, 0xbc, 0x7d, 0x85, 0x1b, 0xfa, 0x5e, 0xc9, 0x0e, 0xdb, 0xcd, 0x16,
+];
+
 impl HashDomain for LogosCoreV1 {
     fn separation() -> DomainSeparation {
         DomainSeparation::Contextual {
@@ -78,6 +83,20 @@ fn of_core_is_deterministic() {
     let first = ContentHash::<LogosCoreV1>::of_core(&value).expect("hash");
     let second = ContentHash::<LogosCoreV1>::of_core(&value).expect("hash");
     assert_eq!(first, second);
+    assert_eq!(
+        first.bytes(),
+        &LOGOS_CORE_V1_SAMPLE,
+        "layout-1 contextual identity is an absolute compatibility lock"
+    );
+}
+
+#[test]
+fn content_hash_round_trips_through_its_archive_surface() {
+    let identity = ContentHash::<LogosCoreV1>::of_core(&sample()).expect("hash");
+    let bytes = identity.to_archive_bytes().expect("archive content hash");
+    let restored = ContentHash::<LogosCoreV1>::from_archive_bytes(bytes.as_ref())
+        .expect("restore content hash");
+    assert_eq!(restored, identity);
 }
 
 #[test]
