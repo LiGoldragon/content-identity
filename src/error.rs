@@ -16,6 +16,32 @@ pub enum ArchiveError {
     Deserialize(String),
 }
 
+/// A rejected composed-nametree topology.
+#[derive(Clone, Debug, Error, Eq, PartialEq)]
+pub enum CapsuleNameTreeTopologyError {
+    /// A borrowed entry repeats the home namespace.
+    #[error("borrowed nametree slice at position {borrowed_position} repeats the home namespace")]
+    HomeNamespaceBorrowed { borrowed_position: usize },
+
+    /// Two borrowed entries carry the same namespace.
+    #[error(
+        "borrowed nametree slice at position {duplicate_position} repeats position {first_position}"
+    )]
+    DuplicateBorrowedNamespace {
+        first_position: usize,
+        duplicate_position: usize,
+    },
+
+    /// Borrowed entries are not strictly increasing by namespace.
+    #[error(
+        "borrowed nametree slice at position {current_position} precedes position {previous_position}"
+    )]
+    BorrowedNamespacesOutOfOrder {
+        previous_position: usize,
+        current_position: usize,
+    },
+}
+
 /// A structural short-identifier failure.
 #[derive(Clone, Debug, Error, Eq, PartialEq)]
 pub enum ShortIdentifierError {

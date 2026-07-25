@@ -26,8 +26,11 @@ impl RandomDraw for SystemRandomDraw {
     }
 }
 
-/// The canonical allocation authority over the set of short codes already in
-/// use.
+/// The canonical allocation policy over a caller-supplied live-set snapshot.
+///
+/// The mint does not persist allocations. Its owner supplies the currently used
+/// codes and records each successful result in that authoritative live set
+/// before constructing the next snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ShortIdentifierMint {
     used: BTreeSet<ShortCode>,

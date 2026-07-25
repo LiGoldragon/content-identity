@@ -5,10 +5,11 @@ portable-archive discipline and one domain-separated, layout-versioned blake3
 content hash.
 
 This is the dependency-graph leaf of the shared-codec language family. It depends
-only on `rkyv` and `blake3`, holds no strings in any Core-facing surface, and
-depends on no other stack crate. Everything above it — the name table, the raw
-discovery layer, the structural codec, and the Core language types — reinvented
-this machinery independently and drifted; this crate is its single home.
+only on small external primitives (`rkyv`, `blake3`, `getrandom`, and
+`thiserror`), holds no strings in any Core-facing surface, and depends on no
+other stack crate. Everything above it — the name table, the raw discovery
+layer, the structural codec, and the Core language types — reinvented this
+machinery independently and drifted; this crate is its single home.
 
 ## What it carries
 
@@ -26,7 +27,8 @@ this machinery independently and drifted; this crate is its single home.
   length-prefix convention.
 - `Envelope<Domain>` — a content-addressed wrapper of stored bytes.
 - `ShortCode` / `ShortIdentifierMint` — one numeric base36 value, canonical
-  textual boundary, archive-compatible spelling, and allocation authority.
+  textual boundary, archive-compatible spelling, and allocation policy over an
+  owner-supplied live-set snapshot.
 - `CapsuleNameTreeDomain` — the frozen complete-composition domain plus its
   generic ordered slice-identity pre-image, without a reverse dependency on
   `name-table`.

@@ -1,9 +1,10 @@
 //! Portable content identity for stringless Core values.
 //!
 //! This is the dependency-graph leaf of the shared-codec language family: it
-//! depends only on `rkyv` and `blake3`, holds no strings in any Core-facing
-//! surface, and depends on no other stack crate. It carries the machinery every
-//! layer above reinvented independently:
+//! depends only on small external primitives (`rkyv`, `blake3`, `getrandom`, and
+//! `thiserror`), holds no strings in any Core-facing surface, and depends on no
+//! other stack crate. It carries the machinery every layer above reinvented
+//! independently:
 //!
 //! - [`PortableArchive`] — the one rkyv portable-archive discipline, lifted
 //!   verbatim from sema-engine's `EngineStoredValue` bound so the round-trip
@@ -19,7 +20,8 @@
 //!   length-prefix convention.
 //! - [`Envelope`] — a content-addressed wrapper of stored bytes.
 //! - [`ShortCode`] / [`ShortIdentifierMint`] — the canonical numeric base36
-//!   short code and its one allocation authority.
+//!   short code and the one allocation policy over an owner-supplied live-set
+//!   snapshot.
 //! - [`CapsuleNameTreeDomain`] — the storage-frozen identity domain for an
 //!   ordered composed nametree.
 //!
@@ -42,7 +44,7 @@ pub use capsule_nametree::{
 };
 pub use domain::{DomainSeparation, HashDomain, LayoutVersion};
 pub use envelope::Envelope;
-pub use error::{ArchiveError, ShortIdentifierError};
+pub use error::{ArchiveError, CapsuleNameTreeTopologyError, ShortIdentifierError};
 pub use hash::ContentHash;
 pub use hasher::IdentityHasher;
 pub use portable::PortableArchive;

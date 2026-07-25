@@ -5,9 +5,10 @@
 `content-identity` is the leaf of the shared-codec language family's crate graph.
 The whole family's rule is that dependencies run strictly downward and stringless
 Core never depends on text: `content-identity <- name-table <- raw-discovery <-
-structural-codec`. This crate sits at the bottom and depends only on `rkyv` and
-`blake3`. It holds the portable-archive discipline and the content-hash primitive
-that every layer above reinvented independently.
+structural-codec`. This crate sits at the bottom and depends only on the external
+`rkyv`, `blake3`, `getrandom`, and `thiserror` primitives. It holds the
+portable-archive discipline and content-hash primitives that every layer above
+reinvented independently.
 
 ## Direction
 
@@ -48,7 +49,7 @@ later train slices.
 - `ShortCode` / `ShortIdentifierMint` (`src/short_code.rs`,
   `src/short_identifier.rs`) — numeric program truth, one canonical lowercase
   base36 textual spelling, a byte-compatible archived spelling, and the one
-  allocation authority.
+  allocation policy over an owner-supplied live-set snapshot.
 - `CapsuleNameTreeDomain` and its identity projection
   (`src/capsule_nametree.rs`) — the frozen complete-composition domain and
   ordered slice-identity pre-image, generic over the owning namespace and slice
@@ -77,6 +78,9 @@ because the frozen discipline changes no bytes.
   static configuration, not Core data.
 - `ShortCode` stores only its bounded numeric value; string construction and
   validation exist only at parse, display, and compatibility-archive boundaries.
+- A Capsule nametree pre-image is constructible only through strict topology
+  validation and is intentionally not deserializable; invalid external archive
+  bytes cannot become a safe canonical pre-image.
 - Every function is a method on a data-bearing type; no free helpers outside test
   code.
 - Typed errors at the boundary; no `anyhow`/`eyre`.

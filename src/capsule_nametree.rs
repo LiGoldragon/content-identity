@@ -4,9 +4,19 @@
 //! `content-identity` therefore owns the stable outer identity layout without a
 //! reverse dependency on the name-table component that supplies those values.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::{ContentHash, DomainSeparation, HashDomain, LayoutVersion};
+use rkyv::rancor::{self, Strategy};
+use rkyv::ser::Serializer;
+use rkyv::ser::allocator::ArenaHandle;
+use rkyv::ser::sharing::Share;
+use rkyv::util::AlignedVec;
+
+use crate::{
+    ArchiveError, CapsuleNameTreeTopologyError, ContentHash, DomainSeparation, HashDomain,
+    LayoutVersion,
+};
 
 /// The typed identity domain for a complete, ordered Capsule nametree
 /// composition.
@@ -108,12 +118,37 @@ where
 
 /// The canonical structural pre-image for one complete composed nametree.
 ///
-/// Field order, vector topology, and rkyv representation are deliberately the
-/// same as the published Capsule implementation: home slice first, followed by
-/// borrowed slices in canonical namespace order. Consumers validate that order
-/// before constructing this projection, then derive
-/// `ContentHash<CapsuleNameTreeDomain>` with [`ContentHash::of_core`].
-#[derive(rkyv::Archive, rkyv::Deserialize, rkyv::Serialize)]
+/// Field order and rkyv representation are deliberately the same as the
+/// published Capsule implementation: home slice first, followed by borrowed
+/// slices in canonical namespace order.
+///
+/// Construction validates the complete topology. The type deliberately does
+/// not implement rkyv deserialization, so an unchecked archive cannot become a
+/// safe in-memory canonical pre-image. Call [`derive_identity`](Self::derive_identity)
+/// to serialize and hash a validated value.
+///
+/// ```compile_fail
+/// use content_identity::{
+///     CapsuleNameTreeIdentityPreimage, DomainSeparation, HashDomain, LayoutVersion,
+///     PortableArchive,
+/// };
+///
+/// struct SliceDomain;
+///
+/// impl HashDomain for SliceDomain {
+///     fn separation() -> DomainSeparation {
+///         DomainSeparation::Contextual {
+///             context: "compile-fail slice domain",
+///             layout: LayoutVersion::new(1),
+///         }
+///     }
+/// }
+///
+/// fn unchecked_restore(bytes: &[u8]) {
+///     let _ = CapsuleNameTreeIdentityPreimage::<u8, SliceDomain>::from_archive_bytes(bytes);
+/// }
+/// ```
+#[derive(rkyv::Archive, rkyv::Serialize)]
 pub struct CapsuleNameTreeIdentityPreimage<Namespace, SliceDomain>
 where
     SliceDomain: HashDomain,
@@ -168,14 +203,40 @@ where
 
 impl<Namespace, SliceDomain> CapsuleNameTreeIdentityPreimage<Namespace, SliceDomain>
 where
+    Namespace: Ord,
     SliceDomain: HashDomain,
 {
-    /// Assemble the already-validated ordered composition.
-    pub fn new(
+    /// Validate and assemble a canonical ordered composition.
+    pub fn try_new(
         home: CapsuleNameTreeIdentitySlice<Namespace, SliceDomain>,
         borrowed: Vec<CapsuleNameTreeIdentitySlice<Namespace, SliceDomain>>,
-    ) -> Self {
-        Self { home, borrowed }
+    ) -> Result<Self, CapsuleNameTreeTopologyError> {
+        let mut positions_by_namespace = BTreeMap::new();
+        let mut previous = None;
+        for (position, slice) in borrowed.iter().enumerate() {
+            if slice.namespace() == home.namespace() {
+                return Err(CapsuleNameTreeTopologyError::HomeNamespaceBorrowed {
+                    borrowed_position: position,
+                });
+            }
+            if let Some(first_position) = positions_by_namespace.insert(slice.namespace(), position)
+            {
+                return Err(CapsuleNameTreeTopologyError::DuplicateBorrowedNamespace {
+                    first_position,
+                    duplicate_position: position,
+                });
+            }
+            if let Some((previous_namespace, previous_position)) = previous {
+                if previous_namespace >= slice.namespace() {
+                    return Err(CapsuleNameTreeTopologyError::BorrowedNamespacesOutOfOrder {
+                        previous_position,
+                        current_position: position,
+                    });
+                }
+            }
+            previous = Some((slice.namespace(), position));
+        }
+        Ok(Self { home, borrowed })
     }
 
     /// The component-owned home slice.
@@ -186,5 +247,17 @@ where
     /// Borrowed source slices in the consumer-validated canonical order.
     pub fn borrowed(&self) -> &[CapsuleNameTreeIdentitySlice<Namespace, SliceDomain>] {
         &self.borrowed
+    }
+
+    /// Derive the composition identity from this validated canonical pre-image.
+    pub fn derive_identity(&self) -> Result<ContentHash<CapsuleNameTreeDomain>, ArchiveError>
+    where
+        Self: for<'serialize> rkyv::Serialize<
+                Strategy<Serializer<AlignedVec, ArenaHandle<'serialize>, Share>, rancor::Error>,
+            >,
+    {
+        let bytes = rkyv::to_bytes::<rancor::Error>(self)
+            .map_err(|error| ArchiveError::Serialize(error.to_string()))?;
+        Ok(ContentHash::derive(bytes.as_ref()))
     }
 }
