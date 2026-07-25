@@ -18,21 +18,33 @@
 //! - [`IdentityHasher`] — the shared blake3 folding primitive, one home for the
 //!   length-prefix convention.
 //! - [`Envelope`] — a content-addressed wrapper of stored bytes.
+//! - [`ShortCode`] / [`ShortIdentifierMint`] — the canonical numeric base36
+//!   short code and its one allocation authority.
+//! - [`CapsuleNameTreeDomain`] — the storage-frozen identity domain for an
+//!   ordered composed nametree.
 //!
 //! The identity ruling this crate embodies: content identity is blake3 over
 //! stringless Core rkyv bytes, NameTable excluded, domain-separated and
 //! layout-version-tagged, so a rename is hash-stable by construction.
 
+mod capsule_nametree;
 mod domain;
 mod envelope;
 mod error;
 mod hash;
 mod hasher;
 mod portable;
+mod short_code;
+mod short_identifier;
 
+pub use capsule_nametree::{
+    CapsuleNameTreeDomain, CapsuleNameTreeIdentityPreimage, CapsuleNameTreeIdentitySlice,
+};
 pub use domain::{DomainSeparation, HashDomain, LayoutVersion};
 pub use envelope::Envelope;
-pub use error::ArchiveError;
+pub use error::{ArchiveError, ShortIdentifierError};
 pub use hash::ContentHash;
 pub use hasher::IdentityHasher;
 pub use portable::PortableArchive;
+pub use short_code::{MAXIMUM_CODE_LENGTH, MINIMUM_CODE_LENGTH, ShortCode};
+pub use short_identifier::{RandomDraw, ShortIdentifierMint, SystemRandomDraw};

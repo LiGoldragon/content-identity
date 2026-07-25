@@ -45,6 +45,14 @@ later train slices.
 - `Envelope<Domain>` (`src/envelope.rs`) — payload bytes plus layout version plus
   the payload's content hash, with a self-consistency `verify`.
 - `ArchiveError` (`src/error.rs`) — the typed crate-boundary error (thiserror).
+- `ShortCode` / `ShortIdentifierMint` (`src/short_code.rs`,
+  `src/short_identifier.rs`) — numeric program truth, one canonical lowercase
+  base36 textual spelling, a byte-compatible archived spelling, and the one
+  allocation authority.
+- `CapsuleNameTreeDomain` and its identity projection
+  (`src/capsule_nametree.rs`) — the frozen complete-composition domain and
+  ordered slice-identity pre-image, generic over the owning namespace and slice
+  domain so this leaf gains no reverse dependency.
 
 ## The two blake3 disciplines, one type
 
@@ -67,6 +75,8 @@ because the frozen discipline changes no bytes.
 
 - No strings in Core-facing surfaces. Domain contexts and magic strings are
   static configuration, not Core data.
+- `ShortCode` stores only its bounded numeric value; string construction and
+  validation exist only at parse, display, and compatibility-archive boundaries.
 - Every function is a method on a data-bearing type; no free helpers outside test
   code.
 - Typed errors at the boundary; no `anyhow`/`eyre`.
@@ -92,5 +102,10 @@ because the frozen discipline changes no bytes.
 - `src/hash.rs` — `ContentHash<Domain>`.
 - `src/envelope.rs` — `Envelope<Domain>`.
 - `src/error.rs` — `ArchiveError`.
+- `src/short_code.rs` — `ShortCode` and its textual/archive boundary.
+- `src/short_identifier.rs` — `ShortIdentifierMint` and entropy boundary.
+- `src/capsule_nametree.rs` — the composed-nametree domain and pre-image.
 - `tests/byte_compatibility.rs` — sema-engine digest reproduction.
 - `tests/derivation.rs` — determinism, separation, round-trip, envelope.
+- `tests/canonical_primitives.rs` — absolute relocated digest, base36, and
+  archive-compatibility witnesses.

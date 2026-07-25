@@ -25,6 +25,11 @@ this machinery independently and drifted; this crate is its single home.
 - `IdentityHasher` — the shared blake3 folding primitive, one home for the
   length-prefix convention.
 - `Envelope<Domain>` — a content-addressed wrapper of stored bytes.
+- `ShortCode` / `ShortIdentifierMint` — one numeric base36 value, canonical
+  textual boundary, archive-compatible spelling, and allocation authority.
+- `CapsuleNameTreeDomain` — the frozen complete-composition domain plus its
+  generic ordered slice-identity pre-image, without a reverse dependency on
+  `name-table`.
 
 ## The identity ruling
 
