@@ -46,10 +46,13 @@ later train slices.
 - `Envelope<Domain>` (`src/envelope.rs`) — payload bytes plus layout version plus
   the payload's content hash, with a self-consistency `verify`.
 - `ArchiveError` (`src/error.rs`) — the typed crate-boundary error (thiserror).
-- `ShortCode` / `ShortIdentifierMint` (`src/short_code.rs`,
-  `src/short_identifier.rs`) — numeric program truth, one canonical lowercase
-  base36 textual spelling, a byte-compatible archived spelling, and the one
-  allocation policy over an owner-supplied live-set snapshot.
+- `SchemaShortCode` / `LogosShortCode` / `NomosShortCode` /
+  `ShortIdentifierMint` (`src/short_code.rs`, `src/short_identifier.rs`) —
+  private numeric program truth plus a private, checked capsule kind; one
+  canonical lowercase base36 textual spelling; a deliberately kind-bearing R4
+  archive; and the one allocation policy over an owner-supplied live-set
+  snapshot. `CapsuleCodeKind` is the leaf-owned mapping contact for downstream
+  `protos::CapsuleKind`, so this crate has no upward dependency.
 - `CapsuleNameTreeDomain` and its identity projection
   (`src/capsule_nametree.rs`) — the frozen complete-composition domain and
   ordered slice-identity pre-image, generic over the owning namespace and slice
@@ -76,8 +79,11 @@ because the frozen discipline changes no bytes.
 
 - No strings in Core-facing surfaces. Domain contexts and magic strings are
   static configuration, not Core data.
-- `ShortCode` stores only its bounded numeric value; string construction and
-  validation exist only at parse, display, and compatibility-archive boundaries.
+- A short code stores only its bounded numeric value and its ruled capsule kind;
+  string construction and validation exist only at parse and display boundaries.
+  The kind-bearing archive rejects a restore through the wrong concrete code
+  type. R4 deliberately replaces the old string-only archive instead of
+  pretending it remains byte-compatible.
 - A Capsule nametree pre-image is constructible only through strict topology
   validation and is intentionally not deserializable; invalid external archive
   bytes cannot become a safe canonical pre-image.
@@ -96,6 +102,9 @@ because the frozen discipline changes no bytes.
   bit-for-bit (proven in `tests/byte_compatibility.rs`).
 - Distinct domain contexts and distinct layout versions separate the address
   space for identical bytes (proven in `tests/derivation.rs`).
+- Schema, Logos, and Nomos short codes are distinct concrete Rust types; their
+  canonical archives carry distinct tags and their archive identities are typed
+  and locked (proven in `tests/short_code_kinds.rs`).
 
 ## Code map
 
@@ -106,10 +115,13 @@ because the frozen discipline changes no bytes.
 - `src/hash.rs` — `ContentHash<Domain>`.
 - `src/envelope.rs` — `Envelope<Domain>`.
 - `src/error.rs` — `ArchiveError`.
-- `src/short_code.rs` — `ShortCode` and its textual/archive boundary.
+- `src/short_code.rs` — the three typed short-code values, their textual/archive
+  boundary, kind contact enum, and archive hash witness.
 - `src/short_identifier.rs` — `ShortIdentifierMint` and entropy boundary.
 - `src/capsule_nametree.rs` — the composed-nametree domain and pre-image.
 - `tests/byte_compatibility.rs` — sema-engine digest reproduction.
 - `tests/derivation.rs` — determinism, separation, round-trip, envelope.
 - `tests/canonical_primitives.rs` — absolute relocated digest, base36, and
-  archive-compatibility witnesses.
+  canonical-spelling witnesses.
+- `tests/short_code_kinds.rs` — R4 kind distinction, per-kind mint,
+  archive/restore, and absolute archive/hash witnesses.

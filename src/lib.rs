@@ -19,9 +19,10 @@
 //! - [`IdentityHasher`] — the shared blake3 folding primitive, one home for the
 //!   length-prefix convention.
 //! - [`Envelope`] — a content-addressed wrapper of stored bytes.
-//! - [`ShortCode`] / [`ShortIdentifierMint`] — the canonical numeric base36
-//!   short code and the one allocation policy over an owner-supplied live-set
-//!   snapshot.
+//! - [`SchemaShortCode`], [`LogosShortCode`], [`NomosShortCode`] /
+//!   [`ShortIdentifierMint`] — the canonical numeric base36 short-code family
+//!   and the one allocation policy over an owner-supplied live-set snapshot;
+//!   each capsule kind is a distinct type.
 //! - [`CapsuleNameTreeDomain`] — the storage-frozen identity domain for an
 //!   ordered composed nametree.
 //!
@@ -48,5 +49,8 @@ pub use error::{ArchiveError, CapsuleNameTreeTopologyError, ShortIdentifierError
 pub use hash::ContentHash;
 pub use hasher::IdentityHasher;
 pub use portable::PortableArchive;
-pub use short_code::{MAXIMUM_CODE_LENGTH, MINIMUM_CODE_LENGTH, ShortCode};
+pub use short_code::{
+    CapsuleCodeKind, LogosShortCode, MAXIMUM_CODE_LENGTH, MINIMUM_CODE_LENGTH, NomosShortCode,
+    SchemaShortCode, ShortCode, ShortCodeArchiveDomain,
+};
 pub use short_identifier::{RandomDraw, ShortIdentifierMint, SystemRandomDraw};

@@ -3,7 +3,7 @@
 use content_identity::{
     CapsuleNameTreeDomain, CapsuleNameTreeIdentityPreimage, CapsuleNameTreeIdentitySlice,
     CapsuleNameTreeTopologyError, ContentHash, DomainSeparation, HashDomain, LayoutVersion,
-    PortableArchive, ShortCode, ShortIdentifierError,
+    SchemaShortCode, ShortIdentifierError,
 };
 
 #[derive(
@@ -45,9 +45,6 @@ impl HashDomain for FixtureNameTableDomain {
         }
     }
 }
-
-#[derive(Clone, rkyv::Archive, rkyv::Deserialize, rkyv::Serialize)]
-struct PublishedShortCode(String);
 
 #[test]
 fn capsule_nametree_domain_preserves_the_published_absolute_digest() {
@@ -169,46 +166,32 @@ fn short_code_value_and_spelling_boundaries_are_absolute() {
     ];
 
     for (spelling, value) in witnesses {
-        let parsed = spelling.parse::<ShortCode>().expect("canonical code");
+        let parsed = spelling
+            .parse::<SchemaShortCode>()
+            .expect("canonical Schema code");
         assert_eq!(parsed.value(), value);
         assert_eq!(parsed.to_string(), spelling);
-        assert_eq!(ShortCode::from_value(value).expect("bounded value"), parsed);
+        assert_eq!(
+            SchemaShortCode::from_value(value).expect("bounded value"),
+            parsed
+        );
     }
 }
 
 #[test]
 fn short_code_rejects_noncanonical_or_out_of_range_boundaries() {
     assert_eq!(
-        "00000".parse::<ShortCode>(),
+        "00000".parse::<SchemaShortCode>(),
         Err(ShortIdentifierError::NonCanonicalSpelling)
     );
     assert_eq!(
-        "ABC1".parse::<ShortCode>(),
+        "ABC1".parse::<SchemaShortCode>(),
         Err(ShortIdentifierError::InvalidAlphabet)
     );
     assert_eq!(
-        ShortCode::from_value(78_364_164_096),
+        SchemaShortCode::from_value(78_364_164_096),
         Err(ShortIdentifierError::ValueOutOfRange {
             found: 78_364_164_096
         })
     );
-}
-
-#[test]
-fn numeric_short_code_preserves_the_published_string_archive() {
-    for spelling in ["0000", "caps", "zzzzzzz"] {
-        let relocated = spelling
-            .parse::<ShortCode>()
-            .expect("canonical code")
-            .to_archive_bytes()
-            .expect("relocated archive");
-        let published = PublishedShortCode(spelling.to_owned())
-            .to_archive_bytes()
-            .expect("published archive");
-        assert_eq!(relocated.as_ref(), published.as_ref());
-
-        let restored =
-            ShortCode::from_archive_bytes(relocated.as_ref()).expect("restore relocated archive");
-        assert_eq!(restored.to_string(), spelling);
-    }
 }

@@ -26,9 +26,12 @@ machinery independently and drifted; this crate is its single home.
 - `IdentityHasher` — the shared blake3 folding primitive, one home for the
   length-prefix convention.
 - `Envelope<Domain>` — a content-addressed wrapper of stored bytes.
-- `ShortCode` / `ShortIdentifierMint` — one numeric base36 value, canonical
-  textual boundary, archive-compatible spelling, and allocation policy over an
-  owner-supplied live-set snapshot.
+- `SchemaShortCode` / `LogosShortCode` / `NomosShortCode` /
+  `ShortIdentifierMint` — three distinct typed base36 identities, one canonical
+  textual boundary and allocation policy per kind, a kind-bearing archive, and
+  a typed canonical archive/hash witness. `CapsuleCodeKind` is the conversion
+  contact for downstream `protos::CapsuleKind`; this leaf does not depend on
+  `protos`.
 - `CapsuleNameTreeDomain` — the frozen complete-composition domain plus its
   generic ordered slice-identity pre-image, without a reverse dependency on
   `name-table`.
@@ -64,7 +67,10 @@ cargo test           # inner-loop tests
 
 ## Status
 
-Version 0.1.0. This is slice one, crate L1 of the accepted language-family
-design. Consumption and integration — sema-engine, schema, and the Core language
-crates migrating onto these types — will readapt to the forthcoming
-release-train flow; this crate deliberately does not depend on any of them.
+Version 0.2.0. R4 deliberately breaks the prior untyped `ShortCode` API and its
+string-only archive: callers choose Schema, Logos, or Nomos explicitly, and old
+archives are not interchangeable with the new kind-bearing layout. This is
+slice one, crate L1 of the accepted language-family design. Consumption and
+integration — sema-engine, schema, and the Core language crates migrating onto
+these types — will readapt to the forthcoming release-train flow; this crate
+deliberately does not depend on any of them.

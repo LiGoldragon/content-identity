@@ -2,6 +2,8 @@
 
 use thiserror::Error;
 
+use crate::CapsuleCodeKind;
+
 /// A failure crossing the portable-archive boundary. Rendering carries the
 /// underlying rkyv message so callers see the concrete cause without depending
 /// on rkyv's own error type at this crate's edge.
@@ -57,6 +59,13 @@ pub enum ShortIdentifierError {
     /// of its numeric value.
     #[error("short identifier has a non-canonical base36 spelling")]
     NonCanonicalSpelling,
+
+    /// A kind-bearing archive was restored through the wrong capsule type.
+    #[error("short identifier archive kind {found:?} cannot restore as expected kind {expected:?}")]
+    ArchiveKindMismatch {
+        expected: CapsuleCodeKind,
+        found: CapsuleCodeKind,
+    },
 
     /// A numeric code lies outside the family-wide seven-character range.
     #[error("short identifier value {found} exceeds the seven-character base36 range")]

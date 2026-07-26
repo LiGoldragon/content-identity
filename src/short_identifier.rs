@@ -32,16 +32,22 @@ impl RandomDraw for SystemRandomDraw {
 /// codes and records each successful result in that authoritative live set
 /// before constructing the next snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ShortIdentifierMint {
-    used: BTreeSet<ShortCode>,
+pub struct ShortIdentifierMint<Code>
+where
+    Code: ShortCode,
+{
+    used: BTreeSet<Code>,
     minimum_length: usize,
     maximum_length: usize,
 }
 
-impl ShortIdentifierMint {
+impl<Code> ShortIdentifierMint<Code>
+where
+    Code: ShortCode,
+{
     /// Build the production four-to-seven-character mint over the live code
     /// set. Equal numeric codes deduplicate before allocation.
-    pub fn new(codes: impl IntoIterator<Item = ShortCode>) -> Self {
+    pub fn new(codes: impl IntoIterator<Item = Code>) -> Self {
         Self {
             used: codes.into_iter().collect(),
             minimum_length: MINIMUM_CODE_LENGTH,
@@ -50,13 +56,13 @@ impl ShortIdentifierMint {
     }
 
     /// Mint a code from the operating-system random source.
-    pub fn mint(&self) -> Result<ShortCode, ShortIdentifierError> {
+    pub fn mint(&self) -> Result<Code, ShortIdentifierError> {
         self.mint_with(&mut SystemRandomDraw)
     }
 
     /// Mint with an injected draw source. A daemon may own the entropy source
     /// while retaining this one allocation algorithm.
-    pub fn mint_with(&self, draw: &mut impl RandomDraw) -> Result<ShortCode, ShortIdentifierError> {
+    pub fn mint_with(&self, draw: &mut impl RandomDraw) -> Result<Code, ShortIdentifierError> {
         for length in self.minimum_length..=self.maximum_length {
             match self.mint_at_length(length, draw) {
                 Ok(code) => return Ok(code),
@@ -74,7 +80,7 @@ impl ShortIdentifierMint {
         &self,
         length: usize,
         draw: &mut impl RandomDraw,
-    ) -> Result<ShortCode, ShortIdentifierError> {
+    ) -> Result<Code, ShortIdentifierError> {
         let range = CodeRange::new(length, self.minimum_length);
         for _ in 0..RANDOM_DRAWS_PER_LENGTH {
             let candidate =
@@ -90,7 +96,7 @@ impl ShortIdentifierMint {
 
     #[cfg(test)]
     fn with_test_bounds(
-        codes: impl IntoIterator<Item = ShortCode>,
+        codes: impl IntoIterator<Item = Code>,
         minimum: usize,
         maximum: usize,
     ) -> Self {
@@ -121,11 +127,17 @@ impl CodeRange {
         }
     }
 
-    fn code_from_value(self, value: u64) -> ShortCode {
-        ShortCode::from_value(value).expect("mint ranges remain within the seven-character bound")
+    fn code_from_value<Code>(self, value: u64) -> Code
+    where
+        Code: ShortCode,
+    {
+        Code::from_value(value).expect("mint ranges remain within the seven-character bound")
     }
 
-    fn first_available(self, used: &BTreeSet<ShortCode>) -> Option<ShortCode> {
+    fn first_available<Code>(self, used: &BTreeSet<Code>) -> Option<Code>
+    where
+        Code: ShortCode,
+    {
         let end = self.first_value + self.value_count;
         (self.first_value..end)
             .map(|value| self.code_from_value(value))
@@ -146,6 +158,7 @@ impl CodeRange {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::SchemaShortCode;
 
     #[derive(Clone, Debug)]
     struct SeededDraw {
@@ -167,7 +180,7 @@ mod tests {
         }
     }
 
-    fn codes_at_length(length: usize) -> Vec<ShortCode> {
+    fn codes_at_length(length: usize) -> Vec<SchemaShortCode> {
         let range = CodeRange::new(length, length);
         (range.first_value..range.first_value + range.value_count)
             .map(|value| range.code_from_value(value))
@@ -176,7 +189,7 @@ mod tests {
 
     #[test]
     fn seeded_draws_mint_deterministically() {
-        let mint = ShortIdentifierMint::new([]);
+        let mint = ShortIdentifierMint::<SchemaShortCode>::new([]);
         let mut first_draw = SeededDraw::new(vec![42]);
         let mut second_draw = SeededDraw::new(vec![42]);
         assert_eq!(
