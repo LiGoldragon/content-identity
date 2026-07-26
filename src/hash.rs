@@ -27,6 +27,7 @@ use rkyv::validation::shared::SharedValidator;
 use crate::domain::HashDomain;
 use crate::error::ArchiveError;
 use crate::portable::PortableArchive;
+use crate::short_display::{ShortDisplay, ShortDisplayError, ShortDisplayResolver};
 
 /// A domain-separated, layout-versioned blake3 content address over canonical
 /// bytes. The domain is a compile-time marker (zero bytes at runtime), so two
@@ -82,6 +83,44 @@ impl<Domain: HashDomain> ContentHash<Domain> {
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect()
+    }
+
+    /// Solve the shortest unambiguous canonical hexadecimal display prefix in
+    /// the resolver's known-hash scope.
+    ///
+    /// The target must be among the resolver's known hashes. Equal copies of
+    /// the target do not conflict; every different hash does. The returned
+    /// display value is ephemeral and has no storage or archive surface.
+    pub fn short<Resolver>(
+        &self,
+        resolver: &Resolver,
+    ) -> Result<ShortDisplay<Domain>, ShortDisplayError<Resolver::Error>>
+    where
+        Resolver: ShortDisplayResolver<Domain>,
+    {
+        let known_hashes = resolver
+            .known_hashes()
+            .map_err(ShortDisplayError::Resolver)?;
+        if !known_hashes.iter().any(|known| known == self) {
+            return Err(ShortDisplayError::TargetUnknown);
+        }
+
+        let hexadecimal = self.to_hexadecimal();
+        let prefix_length = (ShortDisplay::<Domain>::MINIMUM_LENGTH..=hexadecimal.len())
+            .find(|&length| {
+                let prefix = &hexadecimal[..length];
+                known_hashes
+                    .iter()
+                    .all(|known| known == self || !known.to_hexadecimal().starts_with(prefix))
+            })
+            // A different 32-byte value cannot share the canonical full
+            // hexadecimal spelling. The fallback keeps the method total if a
+            // future hash representation changes that assumption.
+            .unwrap_or(hexadecimal.len());
+
+        Ok(ShortDisplay::from_canonical_prefix(
+            hexadecimal[..prefix_length].to_owned(),
+        ))
     }
 }
 

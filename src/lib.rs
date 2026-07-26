@@ -1,8 +1,8 @@
 //! Portable content identity for stringless Core values.
 //!
 //! This is the dependency-graph leaf of the shared-codec language family: it
-//! depends only on small external primitives (`rkyv`, `blake3`, `getrandom`, and
-//! `thiserror`), holds no strings in any Core-facing surface, and depends on no
+//! depends only on small external primitives (`rkyv`, `blake3`, and `thiserror`),
+//! holds no strings in any Core-facing surface, and depends on no
 //! other stack crate. It carries the machinery every layer above reinvented
 //! independently:
 //!
@@ -19,10 +19,10 @@
 //! - [`IdentityHasher`] — the shared blake3 folding primitive, one home for the
 //!   length-prefix convention.
 //! - [`Envelope`] — a content-addressed wrapper of stored bytes.
-//! - [`SchemaShortCode`], [`LogosShortCode`], [`NomosShortCode`] /
-//!   [`ShortIdentifierMint`] — the canonical numeric base36 short-code family
-//!   and the one allocation policy over an owner-supplied live-set snapshot;
-//!   each capsule kind is a distinct type.
+//! - [`ShortDisplay`] / [`ShortDisplayResolver`] — a transient, resolver-scoped
+//!   display projection of a full content hash. It chooses the shortest
+//!   unambiguous canonical hexadecimal prefix and carries the hash domain in its
+//!   type.
 //! - [`CapsuleNameTreeDomain`] — the storage-frozen identity domain for an
 //!   ordered composed nametree.
 //!
@@ -37,20 +37,15 @@ mod error;
 mod hash;
 mod hasher;
 mod portable;
-mod short_code;
-mod short_identifier;
+mod short_display;
 
 pub use capsule_nametree::{
     CapsuleNameTreeDomain, CapsuleNameTreeIdentityPreimage, CapsuleNameTreeIdentitySlice,
 };
 pub use domain::{DomainSeparation, HashDomain, LayoutVersion};
 pub use envelope::Envelope;
-pub use error::{ArchiveError, CapsuleNameTreeTopologyError, ShortIdentifierError};
+pub use error::{ArchiveError, CapsuleNameTreeTopologyError};
 pub use hash::ContentHash;
 pub use hasher::IdentityHasher;
 pub use portable::PortableArchive;
-pub use short_code::{
-    CapsuleCodeKind, LogosShortCode, MAXIMUM_CODE_LENGTH, MINIMUM_CODE_LENGTH, NomosShortCode,
-    SchemaShortCode, ShortCode, ShortCodeArchiveDomain,
-};
-pub use short_identifier::{RandomDraw, ShortIdentifierMint, SystemRandomDraw};
+pub use short_display::{ShortDisplay, ShortDisplayError, ShortDisplayResolver};

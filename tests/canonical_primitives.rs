@@ -3,7 +3,6 @@
 use content_identity::{
     CapsuleNameTreeDomain, CapsuleNameTreeIdentityPreimage, CapsuleNameTreeIdentitySlice,
     CapsuleNameTreeTopologyError, ContentHash, DomainSeparation, HashDomain, LayoutVersion,
-    SchemaShortCode, ShortIdentifierError,
 };
 
 #[derive(
@@ -151,47 +150,4 @@ fn nametree_topology_rejects_out_of_order_borrowed_namespaces() {
             current_position: 1
         })
     ));
-}
-
-#[test]
-fn short_code_value_and_spelling_boundaries_are_absolute() {
-    let witnesses = [
-        ("0000", 0),
-        ("0001", 1),
-        ("000z", 35),
-        ("0010", 36),
-        ("zzzz", 1_679_615),
-        ("10000", 1_679_616),
-        ("zzzzzzz", 78_364_164_095),
-    ];
-
-    for (spelling, value) in witnesses {
-        let parsed = spelling
-            .parse::<SchemaShortCode>()
-            .expect("canonical Schema code");
-        assert_eq!(parsed.value(), value);
-        assert_eq!(parsed.to_string(), spelling);
-        assert_eq!(
-            SchemaShortCode::from_value(value).expect("bounded value"),
-            parsed
-        );
-    }
-}
-
-#[test]
-fn short_code_rejects_noncanonical_or_out_of_range_boundaries() {
-    assert_eq!(
-        "00000".parse::<SchemaShortCode>(),
-        Err(ShortIdentifierError::NonCanonicalSpelling)
-    );
-    assert_eq!(
-        "ABC1".parse::<SchemaShortCode>(),
-        Err(ShortIdentifierError::InvalidAlphabet)
-    );
-    assert_eq!(
-        SchemaShortCode::from_value(78_364_164_096),
-        Err(ShortIdentifierError::ValueOutOfRange {
-            found: 78_364_164_096
-        })
-    );
 }

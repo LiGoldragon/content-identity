@@ -5,8 +5,8 @@ portable-archive discipline and one domain-separated, layout-versioned blake3
 content hash.
 
 This is the dependency-graph leaf of the shared-codec language family. It depends
-only on small external primitives (`rkyv`, `blake3`, `getrandom`, and
-`thiserror`), holds no strings in any Core-facing surface, and depends on no
+only on small external primitives (`rkyv`, `blake3`, and `thiserror`), holds no
+strings in any Core-facing surface, and depends on no
 other stack crate. Everything above it — the name table, the raw discovery
 layer, the structural codec, and the Core language types — reinvented this
 machinery independently and drifted; this crate is its single home.
@@ -26,12 +26,10 @@ machinery independently and drifted; this crate is its single home.
 - `IdentityHasher` — the shared blake3 folding primitive, one home for the
   length-prefix convention.
 - `Envelope<Domain>` — a content-addressed wrapper of stored bytes.
-- `SchemaShortCode` / `LogosShortCode` / `NomosShortCode` /
-  `ShortIdentifierMint` — three distinct typed base36 identities, one canonical
-  textual boundary and allocation policy per kind, a kind-bearing archive, and
-  a typed canonical archive/hash witness. `CapsuleCodeKind` is the conversion
-  contact for downstream `protos::CapsuleKind`; this leaf does not depend on
-  `protos`.
+- `ShortDisplay<Domain>` / `ShortDisplayResolver` — a domain-typed,
+  resolver-scoped display projection. `ContentHash::short` chooses the shortest
+  canonical hexadecimal prefix of at least four characters that is unique among
+  the resolver's known full hashes. It is not stored or archived.
 - `CapsuleNameTreeDomain` — the frozen complete-composition domain plus its
   generic ordered slice-identity pre-image, without a reverse dependency on
   `name-table`.
@@ -67,10 +65,7 @@ cargo test           # inner-loop tests
 
 ## Status
 
-Version 0.2.0. R4 deliberately breaks the prior untyped `ShortCode` API and its
-string-only archive: callers choose Schema, Logos, or Nomos explicitly, and old
-archives are not interchangeable with the new kind-bearing layout. This is
-slice one, crate L1 of the accepted language-family design. Consumption and
-integration — sema-engine, schema, and the Core language crates migrating onto
-these types — will readapt to the forthcoming release-train flow; this crate
-deliberately does not depend on any of them.
+Version 0.3.0 removes the stored short-code model, its minting policy, and its
+archive compatibility surface. A short form is now computed from a full hash in
+the caller's resolver scope, so it can lengthen as that scope grows. This crate
+deliberately does not depend on its consumers.

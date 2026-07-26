@@ -6,7 +6,7 @@
 The whole family's rule is that dependencies run strictly downward and stringless
 Core never depends on text: `content-identity <- name-table <- raw-discovery <-
 structural-codec`. This crate sits at the bottom and depends only on the external
-`rkyv`, `blake3`, `getrandom`, and `thiserror` primitives. It holds the
+`rkyv`, `blake3`, and `thiserror` primitives. It holds the
 portable-archive discipline and content-hash primitives that every layer above
 reinvented independently.
 
@@ -46,13 +46,11 @@ later train slices.
 - `Envelope<Domain>` (`src/envelope.rs`) — payload bytes plus layout version plus
   the payload's content hash, with a self-consistency `verify`.
 - `ArchiveError` (`src/error.rs`) — the typed crate-boundary error (thiserror).
-- `SchemaShortCode` / `LogosShortCode` / `NomosShortCode` /
-  `ShortIdentifierMint` (`src/short_code.rs`, `src/short_identifier.rs`) —
-  private numeric program truth plus a private, checked capsule kind; one
-  canonical lowercase base36 textual spelling; a deliberately kind-bearing R4
-  archive; and the one allocation policy over an owner-supplied live-set
-  snapshot. `CapsuleCodeKind` is the leaf-owned mapping contact for downstream
-  `protos::CapsuleKind`, so this crate has no upward dependency.
+- `ShortDisplay<Domain>` / `ShortDisplayResolver` (`src/short_display.rs`) — a
+  borrowed view supplies the full hashes in one caller-defined scope.
+  `ContentHash::short` selects the shortest unique canonical hexadecimal prefix
+  of at least four characters. The result carries the hash domain in its type
+  and cannot be constructed or archived through the public API.
 - `CapsuleNameTreeDomain` and its identity projection
   (`src/capsule_nametree.rs`) — the frozen complete-composition domain and
   ordered slice-identity pre-image, generic over the owning namespace and slice
@@ -79,11 +77,9 @@ because the frozen discipline changes no bytes.
 
 - No strings in Core-facing surfaces. Domain contexts and magic strings are
   static configuration, not Core data.
-- A short code stores only its bounded numeric value and its ruled capsule kind;
-  string construction and validation exist only at parse and display boundaries.
-  The kind-bearing archive rejects a restore through the wrong concrete code
-  type. R4 deliberately replaces the old string-only archive instead of
-  pretending it remains byte-compatible.
+- A short display is computed from a full hash and a borrowed resolver view. It
+  is not identity, state, or archive data; its spelling can lengthen when the
+  resolver's known-hash scope gains a conflict.
 - A Capsule nametree pre-image is constructible only through strict topology
   validation and is intentionally not deserializable; invalid external archive
   bytes cannot become a safe canonical pre-image.
@@ -102,9 +98,9 @@ because the frozen discipline changes no bytes.
   bit-for-bit (proven in `tests/byte_compatibility.rs`).
 - Distinct domain contexts and distinct layout versions separate the address
   space for identical bytes (proven in `tests/derivation.rs`).
-- Schema, Logos, and Nomos short codes are distinct concrete Rust types; their
-  canonical archives carry distinct tags and their archive identities are typed
-  and locked (proven in `tests/short_code_kinds.rs`).
+- Short displays inherit their `ContentHash` domain parameter, so display values
+  for different domains are distinct Rust types (proven in
+  `tests/short_display.rs`).
 
 ## Code map
 
@@ -114,14 +110,12 @@ because the frozen discipline changes no bytes.
 - `src/domain.rs` — `HashDomain`, `DomainSeparation`, `LayoutVersion`.
 - `src/hash.rs` — `ContentHash<Domain>`.
 - `src/envelope.rs` — `Envelope<Domain>`.
-- `src/error.rs` — `ArchiveError`.
-- `src/short_code.rs` — the three typed short-code values, their textual/archive
-  boundary, kind contact enum, and archive hash witness.
-- `src/short_identifier.rs` — `ShortIdentifierMint` and entropy boundary.
+- `src/error.rs` — archive and topology errors.
+- `src/short_display.rs` — the borrowed resolver boundary, typed result error,
+  and unforgeable display value.
 - `src/capsule_nametree.rs` — the composed-nametree domain and pre-image.
 - `tests/byte_compatibility.rs` — sema-engine digest reproduction.
 - `tests/derivation.rs` — determinism, separation, round-trip, envelope.
-- `tests/canonical_primitives.rs` — absolute relocated digest, base36, and
-  canonical-spelling witnesses.
-- `tests/short_code_kinds.rs` — R4 kind distinction, per-kind mint,
-  archive/restore, and absolute archive/hash witnesses.
+- `tests/canonical_primitives.rs` — absolute relocated digest witnesses.
+- `tests/short_display.rs` — prefix solving, scope errors, domain typing, and
+  the absent archive surface.
