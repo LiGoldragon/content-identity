@@ -9,8 +9,8 @@ use crate::{ContentHash, HashDomain};
 /// A borrowed view of the full content hashes that define one display scope.
 ///
 /// The view may be a database snapshot, an in-memory index, or any other
-/// scope the caller owns. It must include the target passed to
-/// [`ContentHash::short`]; repeated copies of that target are allowed.
+/// scope the caller owns. Repeated copies of a target are allowed and do not
+/// create a conflict.
 pub trait ShortDisplayResolver<Domain: HashDomain> {
     /// The resolver's own failure type.
     type Error;
@@ -22,9 +22,6 @@ pub trait ShortDisplayResolver<Domain: HashDomain> {
 /// The outcome of solving a short display projection.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ShortDisplayError<ResolverError> {
-    /// The requested full hash is outside the resolver's display scope.
-    TargetUnknown,
-
     /// The resolver could not read its known-hash view.
     Resolver(ResolverError),
 }
@@ -32,9 +29,6 @@ pub enum ShortDisplayError<ResolverError> {
 impl<ResolverError: fmt::Display> fmt::Display for ShortDisplayError<ResolverError> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::TargetUnknown => {
-                formatter.write_str("content hash is not known to this resolver")
-            }
             Self::Resolver(error) => write!(formatter, "short display resolver failed: {error}"),
         }
     }
@@ -46,7 +40,6 @@ where
 {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
-            Self::TargetUnknown => None,
             Self::Resolver(error) => Some(error),
         }
     }

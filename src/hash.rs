@@ -88,9 +88,10 @@ impl<Domain: HashDomain> ContentHash<Domain> {
     /// Solve the shortest unambiguous canonical hexadecimal display prefix in
     /// the resolver's known-hash scope.
     ///
-    /// The target must be among the resolver's known hashes. Equal copies of
-    /// the target do not conflict; every different hash does. The returned
-    /// display value is ephemeral and has no storage or archive surface.
+    /// The resolver need not contain the target; it defines only the conflict
+    /// scope. Equal copies of the target do not conflict; every different hash
+    /// in that scope does. The returned display value is ephemeral and has no
+    /// storage or archive surface.
     pub fn short<Resolver>(
         &self,
         resolver: &Resolver,
@@ -101,10 +102,6 @@ impl<Domain: HashDomain> ContentHash<Domain> {
         let known_hashes = resolver
             .known_hashes()
             .map_err(ShortDisplayError::Resolver)?;
-        if !known_hashes.iter().any(|known| known == self) {
-            return Err(ShortDisplayError::TargetUnknown);
-        }
-
         let hexadecimal = self.to_hexadecimal();
         let prefix_length = (ShortDisplay::<Domain>::MINIMUM_LENGTH..=hexadecimal.len())
             .find(|&length| {

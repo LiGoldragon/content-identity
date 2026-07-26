@@ -116,14 +116,33 @@ fn equal_target_duplicates_do_not_conflict() {
 }
 
 #[test]
-fn a_missing_target_is_rejected() {
+fn an_omitted_target_without_conflicts_starts_at_four_characters() {
     let target = ContentHash::<SchemaDomain>::from_bytes([0x12; 32]);
     let resolver = KnownHashes::new(vec![]);
 
-    assert!(matches!(
-        target.short(&resolver),
-        Err(ShortDisplayError::TargetUnknown)
-    ));
+    assert_eq!(
+        target.short(&resolver).expect("short display").as_str(),
+        "1212"
+    );
+}
+
+#[test]
+fn an_omitted_target_still_lengthens_for_a_known_conflict() {
+    let target = ContentHash::<SchemaDomain>::from_bytes([
+        0xde, 0xad, 0xbe, 0xef, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+        0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11,
+        0x11, 0x11,
+    ]);
+    let resolver = KnownHashes::new(vec![ContentHash::from_bytes([
+        0xde, 0xad, 0xb0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00,
+    ])]);
+
+    assert_eq!(
+        target.short(&resolver).expect("short display").as_str(),
+        "deadbe"
+    );
 }
 
 #[test]
