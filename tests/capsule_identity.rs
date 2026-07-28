@@ -29,6 +29,20 @@ const CAPSULE_HASH_LOCK: [u8; 32] = [
     0xb6, 0xa2, 0x57, 0xf7, 0xa5, 0x86, 0xe5, 0x74, 0x3a, 0x38, 0x72, 0x6d, 0xda, 0x28, 0x81, 0xce,
 ];
 
+// Version 1 fixes the portable rkyv representation introduced by
+// content-identity 0.4. Any intentional representation change replaces these
+// literals under a new archive-version name.
+const CAPSULE_IDENTITY_RKYV_ARCHIVE_V1: &[u8] = &[
+    0x02, 0x10, 0xbb, 0x12, 0xb4, 0x91, 0x3f, 0x35, 0x6e, 0xd5, 0x01, 0x6b, 0x77, 0x28, 0xb2, 0x3a,
+    0x55, 0xb6, 0xa2, 0x57, 0xf7, 0xa5, 0x86, 0xe5, 0x74, 0x3a, 0x38, 0x72, 0x6d, 0xda, 0x28, 0x81,
+    0xce,
+];
+const CAPSULE_PREIMAGE_RKYV_ARCHIVE_V1: &[u8] = &[
+    0x10, 0x20, 0x30, 0x40, 0xfc, 0xff, 0xff, 0xff, 0x04, 0x00, 0x00, 0x00, 0xa5, 0xa5, 0xa5, 0xa5,
+    0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5,
+    0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5,
+];
+
 fn preimage() -> CapsuleIdentityPreimage<OpaqueCompleteNameTreePin> {
     CapsuleIdentityPreimage::new(
         [0x10, 0x20, 0x30, 0x40],
@@ -100,4 +114,23 @@ fn capsule_identity_and_preimage_round_trip_portably() {
     let restored_identity =
         CapsuleIdentity::from_archive_bytes(identity_bytes.as_ref()).expect("restore identity");
     assert_eq!(restored_identity, identity);
+}
+
+#[test]
+fn capsule_identity_and_preimage_have_versioned_archive_locks() {
+    let preimage = preimage();
+    let preimage_bytes = preimage.to_archive_bytes().expect("archive preimage");
+    assert_eq!(
+        preimage_bytes.as_ref(),
+        CAPSULE_PREIMAGE_RKYV_ARCHIVE_V1,
+        "an intentional preimage representation change needs a new archive-version lock"
+    );
+
+    let identity = CapsuleIdentity::whole_logos(preimage.derive_content_addressed_hash());
+    let identity_bytes = identity.to_archive_bytes().expect("archive identity");
+    assert_eq!(
+        identity_bytes.as_ref(),
+        CAPSULE_IDENTITY_RKYV_ARCHIVE_V1,
+        "an intentional identity representation change needs a new archive-version lock"
+    );
 }

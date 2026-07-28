@@ -29,20 +29,15 @@ fn complete_nametree_pin_mutation_moves_the_capsule_hash() {
 #[test]
 fn invalid_outer_variant_archive_is_refused() {
     let identity = CapsuleIdentity::Ethos(derive(&[1, 2, 3], 9));
-    let bytes = identity.to_archive_bytes().expect("archive identity");
-
-    let mut found_refusal = false;
-    for position in 0..bytes.len() {
-        let mut mutated = bytes.clone();
-        mutated[position] = 0xff;
-        if CapsuleIdentity::from_archive_bytes(mutated.as_ref()).is_err() {
-            found_refusal = true;
-            break;
-        }
-    }
-
+    let mut bytes = identity.to_archive_bytes().expect("archive identity");
+    const CAPSULE_IDENTITY_DISCRIMINANT_OFFSET_V1: usize = 0;
+    assert_eq!(
+        bytes[CAPSULE_IDENTITY_DISCRIMINANT_OFFSET_V1], 0,
+        "the version-1 archive lock places the Ethos discriminant here"
+    );
+    bytes[CAPSULE_IDENTITY_DISCRIMINANT_OFFSET_V1] = u8::MAX;
     assert!(
-        found_refusal,
-        "at least one single-byte archive mutation must invalidate the outer variant"
+        CapsuleIdentity::from_archive_bytes(bytes.as_ref()).is_err(),
+        "the invalid outer enum discriminant must be refused"
     );
 }

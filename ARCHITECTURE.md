@@ -94,12 +94,14 @@ surface.
 
 - `tests/capsule_identity.rs` proves the pure two-input preimage, identical inner
   hashes across outer kinds, kind-distinct identities, the separate
-  `WholeLogos` surface, archive round trips, and a fresh absolute digest lock.
+  `WholeLogos` surface, archive round trips, version-1 absolute rkyv locks for
+  the identity and preimage, and a fresh absolute digest lock.
 - `tests/integrity.rs` proves identity/integrity type separation, archive
   round-trip behavior, byte-identical retyping of existing integrity fields,
   and a fresh integrity lock.
 - `tests/mutation.rs` proves encoded-content and opaque-pin mutations move the
-  Capsule hash and invalid outer-variant archives are refused.
+  Capsule hash and deliberately corrupts the version-1 enum discriminant to
+  prove invalid outer variants are refused.
 - `tests/derivation.rs` preserves current per-item hash behavior and proves the
   integrity envelope.
 - `tests/byte_compatibility.rs` preserves the sema-engine digest-folding oracles.
