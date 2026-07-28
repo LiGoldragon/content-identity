@@ -1,11 +1,11 @@
 [package]
 name         = "content-identity"
-version      = "0.3.0"
+version      = "0.4.0"
 edition      = "2024"
 rust-version = "1.85"
 license      = "MIT OR Apache-2.0"
 repository   = "https://github.com/LiGoldragon/content-identity"
-description  = "Portable content identity for stringless Core values: the rkyv portable-archive discipline and one domain-separated, layout-versioned blake3 content hash."
+description  = "Portable content identity and integrity digests for stringless Core values."
 publish      = false
 
 [lib]

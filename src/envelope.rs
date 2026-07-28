@@ -1,10 +1,7 @@
-//! The content-addressed envelope.
+//! The integrity envelope.
 //!
-//! An [`Envelope<Domain>`] wraps stored canonical bytes with the layout version
-//! and the content hash of the payload. It is the shape sema-engine's stored
-//! records already have (payload plus its identity) given one typed home; a
-//! consumer seals bytes once and later verifies that the stored identity still
-//! matches the payload.
+//! An [`IntegrityEnvelope<Domain>`] wraps stored canonical bytes with the layout
+//! version and integrity digest of the payload.
 
 use rkyv::Deserialize as RkyvDeserialize;
 use rkyv::api::high::HighDeserializer;
@@ -17,25 +14,25 @@ use rkyv::validation::shared::SharedValidator;
 
 use crate::domain::{HashDomain, LayoutVersion};
 use crate::error::ArchiveError;
-use crate::hash::ContentHash;
+use crate::integrity::IntegrityDigest;
 use crate::portable::PortableArchive;
 
 /// A payload sealed under a domain: its canonical bytes, the domain's layout
-/// version, and the content hash that addresses it.
-pub struct Envelope<Domain: HashDomain> {
+/// version, and the digest that detects mutation.
+pub struct IntegrityEnvelope<Domain: HashDomain> {
     layout: LayoutVersion,
-    identity: ContentHash<Domain>,
+    integrity: IntegrityDigest<Domain>,
     payload: AlignedVec,
 }
 
-impl<Domain: HashDomain> Envelope<Domain> {
-    /// Seal already-canonical payload bytes: derive the identity under `Domain`
+impl<Domain: HashDomain> IntegrityEnvelope<Domain> {
+    /// Seal already-canonical payload bytes: derive the digest under `Domain`
     /// and stamp the domain's layout version.
     pub fn seal(payload: AlignedVec) -> Self {
-        let identity = ContentHash::derive(payload.as_ref());
+        let integrity = IntegrityDigest::derive(payload.as_ref());
         Self {
             layout: Domain::layout_version(),
-            identity,
+            integrity,
             payload,
         }
     }
@@ -58,9 +55,9 @@ impl<Domain: HashDomain> Envelope<Domain> {
         self.layout
     }
 
-    /// The content address of the payload.
-    pub const fn identity(&self) -> &ContentHash<Domain> {
-        &self.identity
+    /// The payload's integrity metadata.
+    pub const fn integrity(&self) -> &IntegrityDigest<Domain> {
+        &self.integrity
     }
 
     /// The sealed canonical bytes.
@@ -71,6 +68,6 @@ impl<Domain: HashDomain> Envelope<Domain> {
     /// Whether the stored identity still matches a fresh derivation over the
     /// payload — the envelope's self-consistency check.
     pub fn verify(&self) -> bool {
-        self.identity == ContentHash::derive(self.payload.as_ref())
+        self.integrity == IntegrityDigest::derive(self.payload.as_ref())
     }
 }

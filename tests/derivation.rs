@@ -2,7 +2,8 @@
 //! separation, round-trip, and the structural NameTable-independence.
 
 use content_identity::{
-    ContentHash, DomainSeparation, Envelope, HashDomain, LayoutVersion, PortableArchive,
+    ContentHash, DomainSeparation, HashDomain, IntegrityDigest, IntegrityEnvelope, LayoutVersion,
+    PortableArchive,
 };
 
 // Two domains sharing a context but differing in layout version prove that a
@@ -156,18 +157,20 @@ fn identity_depends_only_on_stringless_bytes() {
 #[test]
 fn envelope_seals_and_verifies() {
     let value = sample();
-    let envelope = Envelope::<LogosCoreV1>::of_core(&value).expect("seal");
+    let envelope = IntegrityEnvelope::<LogosCoreV1>::of_core(&value).expect("seal");
     assert!(envelope.verify());
     assert_eq!(envelope.layout(), LayoutVersion::new(1));
-    // The envelope's identity is exactly the of-core address.
-    let address = ContentHash::<LogosCoreV1>::of_core(&value).expect("hash");
-    assert_eq!(envelope.identity(), &address);
+    let canonical = value.to_archive_bytes().expect("canonical bytes");
+    assert_eq!(
+        envelope.integrity(),
+        &IntegrityDigest::<LogosCoreV1>::derive(canonical.as_ref())
+    );
 }
 
 #[test]
 fn envelope_detects_payload_tampering() {
     let value = sample();
-    let envelope = Envelope::<LogosCoreV1>::of_core(&value).expect("seal");
+    let envelope = IntegrityEnvelope::<LogosCoreV1>::of_core(&value).expect("seal");
     // Reseal different bytes under a hand-built envelope by sealing another value
     // and checking the identities differ — a tampered payload cannot keep the
     // original address.
@@ -176,7 +179,7 @@ fn envelope_detects_payload_tampering() {
         field_identifiers: vec![1],
         fields: vec![],
     };
-    let other = Envelope::<LogosCoreV1>::of_core(&other_value).expect("seal");
-    assert_ne!(envelope.identity(), other.identity());
+    let other = IntegrityEnvelope::<LogosCoreV1>::of_core(&other_value).expect("seal");
+    assert_ne!(envelope.integrity(), other.integrity());
     assert!(other.verify());
 }

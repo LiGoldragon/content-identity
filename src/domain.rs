@@ -1,4 +1,4 @@
-//! Typed, layout-versioned hash domains.
+//! Typed, layout-versioned domains for existing per-item hashes and integrity.
 //!
 //! A [`HashDomain`] is a marker type that names one closed hashing context. It
 //! reports a [`DomainSeparation`] — the reconciliation of the stack's two blake3
@@ -78,11 +78,13 @@ impl DomainSeparation {
     }
 }
 
-/// A typed, closed, layout-versioned hash domain. A trait, not one enum, so each
+/// A typed, closed, layout-versioned domain. A trait, not one enum, so each
 /// crate owns its own closed domain set while sharing the primitive: sema-engine
 /// keeps its exact existing domain strings as `FrozenMagic` variants (byte-stable
 /// on-disk digests), and each Core crate defines fresh `Contextual` domains
-/// without content-identity knowing about them.
+/// without content-identity knowing about them. Whole-Capsule identities do not
+/// use this trait: their kind is an outer variant and their inner hash preimage
+/// is pure content.
 pub trait HashDomain {
     /// This domain's separation discipline.
     fn separation() -> DomainSeparation;

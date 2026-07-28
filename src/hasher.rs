@@ -10,7 +10,7 @@ use crate::domain::HashDomain;
 use crate::hash::ContentHash;
 
 /// A blake3 hasher that speaks the stack's folding conventions. It is the shared
-/// primitive underneath both blake3 domain disciplines: schema's derive-key form
+/// primitive underneath both blake3 domain disciplines: Core's derive-key form
 /// and sema-engine's plain-hasher-with-magic-prefix form both build on it.
 pub struct IdentityHasher {
     inner: blake3::Hasher,
@@ -26,8 +26,8 @@ impl IdentityHasher {
         }
     }
 
-    /// A hasher primed with blake3's native derive-key context — schema's
-    /// convention (`schema/src/identity.rs:69-73`).
+    /// A hasher primed with blake3's native derive-key context — the Core
+    /// derivation convention.
     pub fn keyed(context: &str) -> Self {
         Self {
             inner: blake3::Hasher::new_derive_key(context),

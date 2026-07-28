@@ -1,121 +1,119 @@
 # content-identity architecture
 
-## Overview
+## Boundary
 
-`content-identity` is the leaf of the shared-codec language family's crate graph.
-The whole family's rule is that dependencies run strictly downward and stringless
-Core never depends on text: `content-identity <- name-table <- raw-discovery <-
-structural-codec`. This crate sits at the bottom and depends only on the external
-`rkyv`, `blake3`, and `thiserror` primitives. It holds the
-portable-archive discipline and content-hash primitives that every layer above
-reinvented independently.
+`content-identity` is the leaf of the Protos micro-repository graph. It owns
+portable archive, hashing, whole-Capsule identity, integrity, and transient
+short-display primitives. It depends on no Protos component.
 
-## Direction
+It does not own:
 
-The psyche's settled rulings this crate embodies:
+- encoded language values;
+- NameTree composition or verification;
+- nested module tables;
+- Capsule storage;
+- emitted identifier spelling.
 
-- Content identity is blake3 over stringless Core rkyv bytes, with the NameTable
-  excluded, domain-separated, and layout-version-tagged. Rename is hash-stable.
-- All `Core*` types are stringless; the identity machinery must never require
-  names. Names live in a separate NameTable that is never part of a hash
-  pre-image.
-- The stack's two existing blake3 conventions — schema's typed `new_derive_key`
-  domains and sema-engine's freeform length-prefixed magic strings — reconcile
-  storage-safely: adopt typed domains, but preserve sema-engine's exact existing
-  domain strings and derivation so on-disk digests do not move.
+## Whole-Capsule identity
 
-Consumption and integration will readapt to the forthcoming release-train flow.
-This crate does not depend on any other stack crate and does not migrate any
-consumer; sema-engine, schema, and the Core language crates adopt these types in
-later train slices.
+`CapsuleIdentityPreimage<CompleteNameTreePinHash>` is a private-field positional
+pair:
 
-## Components and boundaries
+```text
+(canonical encoded content bytes, opaque complete-NameTree pin hash)
+```
 
-- `PortableArchive` (`src/portable.rs`) — the rkyv round-trip bound lifted
-  verbatim from sema-engine's `EngineStoredValue`/`EngineStoredRecord`
-  (`record.rs:153-198`). Blanket-implemented; adds `to_archive_bytes` /
-  `from_archive_bytes` so canonical bytes are reachable from one place.
-- `IdentityHasher` (`src/hasher.rs`) — a `blake3::Hasher` wrapper owning the two
-  folding disciplines: `update_raw` (tag bytes, raw little-endian counts) and
-  `update_length_prefixed` (sema-engine's `update_bytes` primitive,
-  `versioning.rs:299-302`). The single home for the length-prefix convention.
-- `HashDomain` / `DomainSeparation` / `LayoutVersion` (`src/domain.rs`) — a
-  domain is a marker type reporting a `DomainSeparation` and a `LayoutVersion`.
-- `ContentHash<Domain>` (`src/hash.rs`) — one 32-byte digest newtype, domain in a
-  `PhantomData` marker so digests under different domains cannot be confused.
-- `Envelope<Domain>` (`src/envelope.rs`) — payload bytes plus layout version plus
-  the payload's content hash, with a self-consistency `verify`.
-- `ArchiveError` (`src/error.rs`) — the typed crate-boundary error (thiserror).
-- `ShortDisplay<Domain>` / `ShortDisplayResolver` (`src/short_display.rs`) — a
-  borrowed view supplies the full hashes in one caller-defined scope.
-  `ContentHash::short` selects the shortest unique canonical hexadecimal prefix
-  of at least four characters. The result carries the hash domain in its type
-  and cannot be constructed or archived through the public API.
-- `CapsuleNameTreeDomain` and its identity projection
-  (`src/capsule_nametree.rs`) — the frozen complete-composition domain and
-  ordered slice-identity pre-image, generic over the owning namespace and slice
-  domain so this leaf gains no reverse dependency.
+The pin type is generic and contributes only its caller-supplied canonical
+bytes. This crate neither inspects its structure nor asserts that it is valid.
 
-## The two blake3 disciplines, one type
+Derivation starts an unprimed BLAKE3 hasher and folds each of those two byte
+sequences with the shared `u64` little-endian length prefix. No kind, hash
+domain, layout version, table address, or NameTree composition enters the
+preimage.
 
-`DomainSeparation` names how a domain primes its blake3 pre-image:
+`ContentAddressedHash` holds the resulting private `[u8; 32]`. It exposes an
+exact-byte constructor and read-only byte accessor.
 
-- `Contextual { context, layout }` — going-forward: blake3 `new_derive_key`
-  context, then the layout version folded as an explicit length-prefixed
-  preamble. The layout is a structured field, not a string suffix, so a layout
-  bump is a typed, reviewable version change.
-- `FrozenMagic { magic, layout }` — storage-frozen: a plain hasher whose first
-  fold is the length-prefixed magic string, which already encodes its own version
-  in the bytes. This reproduces sema-engine's exact on-disk domain strings; the
-  reported `layout` is for inspection and is never double-folded.
+`CapsuleIdentity` is the sole whole-Capsule kind carrier:
 
-This is how the special case dissolves: one `HashDomain` trait and one
-`ContentHash<Domain>` type serve both conventions, and byte-compatibility holds
-because the frozen discipline changes no bytes.
+```text
+Ethos(ContentAddressedHash)
+Nomos(ContentAddressedHash)
+WholeLogos(ContentAddressedHash)
+```
 
-## Constraints
+`WholeLogos` names complete encoded Logos and is distinct from the existing
+domain-typed per-item Logos hash. There is no Rust variant because Rust remains
+a textual projection.
 
-- No strings in Core-facing surfaces. Domain contexts and magic strings are
-  static configuration, not Core data.
-- A short display is computed from a full hash and a borrowed resolver view. It
-  is not identity, state, or archive data; its spelling can lengthen when the
-  resolver's known-hash scope gains a conflict.
-- A Capsule nametree pre-image is constructible only through strict topology
-  validation and is intentionally not deserializable; invalid external archive
-  bytes cannot become a safe canonical pre-image.
-- Every function is a method on a data-bearing type; no free helpers outside test
-  code.
-- Typed errors at the boundary; no `anyhow`/`eyre`.
-- rkyv storage support on `ContentHash` is deliberately elided at this slice (the
-  authoritative design marks it "rkyv derive elided"). A consumer that stores a
-  `ContentHash` in an archived record adds that surface when it migrates.
+`CapsuleIdentityVariant` is a stable read-only discriminator for the outer
+variant. Per-variant constructors and `variant()` let Protos map its own sealed
+generic Capsule-kind markers to the one accepted stored variant. This crate
+does not own those marker types or the checked Capsule archive constructor.
 
-## Invariants
+## Integrity is separate
 
-- `of_core` never folds a name; identity depends only on the stringless canonical
-  bytes, so a rename cannot move an address.
-- A `FrozenMagic` domain reproduces the corresponding sema-engine digest
-  bit-for-bit (proven in `tests/byte_compatibility.rs`).
-- Distinct domain contexts and distinct layout versions separate the address
-  space for identical bytes (proven in `tests/derivation.rs`).
-- Short displays inherit their `ContentHash` domain parameter, so display values
-  for different domains are distinct Rust types (proven in
-  `tests/short_display.rs`).
+`IntegrityDigest<Domain>` is a different Rust and archive type from
+`ContentAddressedHash`, `CapsuleIdentity`, and `ContentHash<Domain>`. It derives
+through the domain's existing contextual or frozen-magic discipline.
+
+`IntegrityEnvelope<Domain>` contains:
+
+```text
+(layout version, integrity digest, canonical payload bytes)
+```
+
+Its `verify` operation re-derives the integrity digest. It does not produce or
+verify a Capsule identity.
+
+`IntegrityDigest<Domain>` deliberately retains the same domain derivation and
+rkyv byte layout as `ContentHash<Domain>`. Existing integrity-only fields can be
+retyped without moving their bytes.
+
+## Existing per-item hashes
+
+`ContentHash<Domain>` preserves the current domain-separated,
+layout-versioned per-item derivation API. This release does not remove that
+behavior and does not decide whether recursive per-item hashing belongs in the
+future model.
+
+## Short displays
+
+`ShortDisplay<Domain>` is computed from a full `ContentHash<Domain>` and a
+borrowed resolver scope. The spelling is private, cannot be archived, and may
+lengthen as the scope changes. There is no stored short-code state.
+
+## Portable archive
+
+`PortableArchive` centralizes the fixed little-endian, 32-bit-pointer,
+unaligned rkyv discipline with validation on read. Whole-Capsule identities,
+their preimages, integrity digests, and existing domain-typed hashes use this
+surface.
+
+## Witnesses
+
+- `tests/capsule_identity.rs` proves the pure two-input preimage, identical inner
+  hashes across outer kinds, kind-distinct identities, the separate
+  `WholeLogos` surface, archive round trips, and a fresh absolute digest lock.
+- `tests/integrity.rs` proves identity/integrity type separation, archive
+  round-trip behavior, byte-identical retyping of existing integrity fields,
+  and a fresh integrity lock.
+- `tests/mutation.rs` proves encoded-content and opaque-pin mutations move the
+  Capsule hash and invalid outer-variant archives are refused.
+- `tests/derivation.rs` preserves current per-item hash behavior and proves the
+  integrity envelope.
+- `tests/byte_compatibility.rs` preserves the sema-engine digest-folding oracles.
+- `tests/short_display.rs` proves resolver-scoped transient display behavior and
+  absence of an archive surface.
 
 ## Code map
 
-- `src/lib.rs` — module root and public re-exports.
-- `src/portable.rs` — `PortableArchive`.
-- `src/hasher.rs` — `IdentityHasher`.
-- `src/domain.rs` — `HashDomain`, `DomainSeparation`, `LayoutVersion`.
-- `src/hash.rs` — `ContentHash<Domain>`.
-- `src/envelope.rs` — `Envelope<Domain>`.
-- `src/error.rs` — archive and topology errors.
-- `src/short_display.rs` — the borrowed resolver boundary, typed result error,
-  and unforgeable display value.
-- `src/capsule_nametree.rs` — the composed-nametree domain and pre-image.
-- `tests/byte_compatibility.rs` — sema-engine digest reproduction.
-- `tests/derivation.rs` — determinism, separation, round-trip, envelope.
-- `tests/canonical_primitives.rs` — absolute relocated digest witnesses.
-- `tests/short_display.rs` — prefix solving, scope errors, domain typing, and
-  the absent archive surface.
+- `src/capsule.rs` — pure-content whole-Capsule hash, preimage, outer variants.
+- `src/integrity.rs` — domain-typed integrity digest.
+- `src/envelope.rs` — integrity envelope.
+- `src/hash.rs` — existing domain-typed per-item content hash.
+- `src/domain.rs` — existing hash/integrity domain disciplines.
+- `src/hasher.rs` — shared BLAKE3 folding.
+- `src/portable.rs` — validated portable archive.
+- `src/short_display.rs` — ephemeral short display.
+- `src/error.rs` — archive-boundary errors.
