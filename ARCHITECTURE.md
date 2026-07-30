@@ -16,20 +16,16 @@ It does not own:
 
 ## Whole-Capsule identity
 
-`CapsuleIdentityPreimage<CompleteNameTreePinHash>` is a private-field positional
-pair:
+`CapsuleIdentityPreimage` is a private-field positional wrapper:
 
 ```text
-(canonical encoded content bytes, opaque complete-NameTree pin hash)
+(canonical encoded content bytes)
 ```
 
-The pin type is generic and contributes only its caller-supplied canonical
-bytes. This crate neither inspects its structure nor asserts that it is valid.
-
-Derivation starts an unprimed BLAKE3 hasher and folds each of those two byte
-sequences with the shared `u64` little-endian length prefix. No kind, hash
-domain, layout version, table address, or NameTree composition enters the
-preimage.
+Derivation starts an unprimed BLAKE3 hasher and folds that byte sequence with
+the shared `u64` little-endian length prefix. No kind, hash domain, layout
+version, spelling, NameTree projection, provenance, cache, or deployment state
+has a position in the preimage.
 
 `ContentAddressedHash` holds the resulting private `[u8; 32]`. It exposes an
 exact-byte constructor and read-only byte accessor.
@@ -92,16 +88,16 @@ surface.
 
 ## Witnesses
 
-- `tests/capsule_identity.rs` proves the pure two-input preimage, identical inner
+- `tests/capsule_identity.rs` proves the pure content-only preimage, identical inner
   hashes across outer kinds, kind-distinct identities, the separate
-  `WholeLogos` surface, archive round trips, version-1 absolute rkyv locks for
+  `WholeLogos` surface, archive round trips, version-2 absolute rkyv locks for
   the identity and preimage, and a fresh absolute digest lock.
 - `tests/integrity.rs` proves identity/integrity type separation, archive
   round-trip behavior, byte-identical retyping of existing integrity fields,
   and a fresh integrity lock.
-- `tests/mutation.rs` proves encoded-content and opaque-pin mutations move the
-  Capsule hash and deliberately corrupts the version-1 enum discriminant to
-  prove invalid outer variants are refused.
+- `tests/mutation.rs` proves encoded-content mutation moves the Capsule hash,
+  projection metadata has no preimage position, and invalid outer variants are
+  refused.
 - `tests/derivation.rs` preserves current per-item hash behavior and proves the
   integrity envelope.
 - `tests/byte_compatibility.rs` preserves the sema-engine digest-folding oracles.
