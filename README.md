@@ -14,21 +14,19 @@ depends only on `rkyv`, `blake3`, and `thiserror`.
 - `WholeLogos`
 
 Each variant carries the same `ContentAddressedHash` type. The inner hash is
-derived from exactly two length-framed byte sequences:
+derived from exactly one length-framed byte sequence: canonical encoded
+content.
 
-1. canonical encoded content;
-2. an opaque, already-composed complete-NameTree pin hash supplied by the
-   caller.
-
-Kind, a domain tag, and a layout version do not enter that preimage. The
-`WholeLogos` variant distinguishes complete Logos content from the existing
-domain-typed per-item Logos hashes.
+Kind, a domain tag, a layout version, spelling, NameTree projection metadata,
+and deployment state do not enter that preimage. The `WholeLogos` variant
+distinguishes complete Logos content from the existing domain-typed per-item
+Logos hashes.
 
 Per-variant constructors and `CapsuleIdentity::variant` expose the stable outer
 discriminator. Higher-level Protos contracts use that discriminator to couple a
 generic Capsule kind to the one accepted stored variant.
 
-This crate does not compose or verify the complete-NameTree pin. It does not
+This crate does not compose or verify NameTree projection metadata. It does not
 define how module tables relate to Capsules.
 
 ## Integrity
@@ -59,6 +57,6 @@ nix flake check
 cargo test
 ```
 
-Version 0.4.0 introduces variant-only whole-Capsule identity, separates
-integrity digests from identity, removes the former composed-NameTree topology
-projection, and preserves existing per-item hash behavior.
+Version 0.5.0 makes whole-Capsule identity content-only, separates NameTree
+projection metadata from immutable identity, and preserves existing per-item
+hash behavior.

@@ -4,9 +4,6 @@ use content_identity::{
 };
 use static_assertions::assert_type_ne_all;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, rkyv::Archive, rkyv::Deserialize, rkyv::Serialize)]
-struct OpaqueCompleteNameTreePin([u8; 32]);
-
 struct PerItemLogosDomain;
 
 impl HashDomain for PerItemLogosDomain {
@@ -18,36 +15,25 @@ impl HashDomain for PerItemLogosDomain {
     }
 }
 
-impl AsRef<[u8]> for OpaqueCompleteNameTreePin {
-    fn as_ref(&self) -> &[u8] {
-        &self.0
-    }
-}
-
 const CAPSULE_HASH_LOCK: [u8; 32] = [
-    0x10, 0xbb, 0x12, 0xb4, 0x91, 0x3f, 0x35, 0x6e, 0xd5, 0x01, 0x6b, 0x77, 0x28, 0xb2, 0x3a, 0x55,
-    0xb6, 0xa2, 0x57, 0xf7, 0xa5, 0x86, 0xe5, 0x74, 0x3a, 0x38, 0x72, 0x6d, 0xda, 0x28, 0x81, 0xce,
+    0x89, 0x6a, 0x19, 0x15, 0x5c, 0x73, 0x34, 0xd4, 0xba, 0x41, 0xf1, 0x4b, 0x34, 0x81, 0x12, 0xd8,
+    0x46, 0xbd, 0x43, 0x3e, 0x6e, 0x62, 0x8d, 0xf7, 0x9b, 0x1e, 0xc2, 0xf8, 0x86, 0x65, 0x56, 0x18,
 ];
 
-// Version 1 fixes the portable rkyv representation introduced by
-// content-identity 0.4. Any intentional representation change replaces these
+// Version 2 fixes the content-only portable representation introduced by
+// content-identity 0.5. Any intentional representation change replaces these
 // literals under a new archive-version name.
-const CAPSULE_IDENTITY_RKYV_ARCHIVE_V1: &[u8] = &[
-    0x02, 0x10, 0xbb, 0x12, 0xb4, 0x91, 0x3f, 0x35, 0x6e, 0xd5, 0x01, 0x6b, 0x77, 0x28, 0xb2, 0x3a,
-    0x55, 0xb6, 0xa2, 0x57, 0xf7, 0xa5, 0x86, 0xe5, 0x74, 0x3a, 0x38, 0x72, 0x6d, 0xda, 0x28, 0x81,
-    0xce,
+const CAPSULE_IDENTITY_RKYV_ARCHIVE_V2: &[u8] = &[
+    0x02, 0x89, 0x6a, 0x19, 0x15, 0x5c, 0x73, 0x34, 0xd4, 0xba, 0x41, 0xf1, 0x4b, 0x34, 0x81, 0x12,
+    0xd8, 0x46, 0xbd, 0x43, 0x3e, 0x6e, 0x62, 0x8d, 0xf7, 0x9b, 0x1e, 0xc2, 0xf8, 0x86, 0x65, 0x56,
+    0x18,
 ];
-const CAPSULE_PREIMAGE_RKYV_ARCHIVE_V1: &[u8] = &[
-    0x10, 0x20, 0x30, 0x40, 0xfc, 0xff, 0xff, 0xff, 0x04, 0x00, 0x00, 0x00, 0xa5, 0xa5, 0xa5, 0xa5,
-    0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5,
-    0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5, 0xa5,
+const CAPSULE_PREIMAGE_RKYV_ARCHIVE_V2: &[u8] = &[
+    0x10, 0x20, 0x30, 0x40, 0xfc, 0xff, 0xff, 0xff, 0x04, 0x00, 0x00, 0x00,
 ];
 
-fn preimage() -> CapsuleIdentityPreimage<OpaqueCompleteNameTreePin> {
-    CapsuleIdentityPreimage::new(
-        [0x10, 0x20, 0x30, 0x40],
-        OpaqueCompleteNameTreePin([0xa5; 32]),
-    )
+fn preimage() -> CapsuleIdentityPreimage {
+    CapsuleIdentityPreimage::new([0x10, 0x20, 0x30, 0x40])
 }
 
 #[test]
@@ -57,13 +43,11 @@ fn pure_content_hash_has_a_fresh_absolute_lock() {
 }
 
 #[test]
-fn pure_content_hash_matches_the_two_framed_inputs_exactly() {
+fn pure_content_hash_matches_the_single_framed_input_exactly() {
     let preimage = preimage();
     let mut oracle = blake3::Hasher::new();
     oracle.update(&(preimage.encoded_content().len() as u64).to_le_bytes());
     oracle.update(preimage.encoded_content());
-    oracle.update(&(preimage.complete_nametree_pin_hash().as_ref().len() as u64).to_le_bytes());
-    oracle.update(preimage.complete_nametree_pin_hash().as_ref());
 
     assert_eq!(
         preimage.derive_content_addressed_hash().bytes(),
@@ -102,10 +86,7 @@ fn whole_logos_identity_is_not_a_domain_typed_per_item_hash() {
 fn capsule_identity_and_preimage_round_trip_portably() {
     let preimage = preimage();
     let preimage_bytes = preimage.to_archive_bytes().expect("archive preimage");
-    let restored_preimage =
-        CapsuleIdentityPreimage::<OpaqueCompleteNameTreePin>::from_archive_bytes(
-            preimage_bytes.as_ref(),
-        )
+    let restored_preimage = CapsuleIdentityPreimage::from_archive_bytes(preimage_bytes.as_ref())
         .expect("restore preimage");
     assert_eq!(restored_preimage, preimage);
 
@@ -122,7 +103,7 @@ fn capsule_identity_and_preimage_have_versioned_archive_locks() {
     let preimage_bytes = preimage.to_archive_bytes().expect("archive preimage");
     assert_eq!(
         preimage_bytes.as_ref(),
-        CAPSULE_PREIMAGE_RKYV_ARCHIVE_V1,
+        CAPSULE_PREIMAGE_RKYV_ARCHIVE_V2,
         "an intentional preimage representation change needs a new archive-version lock"
     );
 
@@ -130,7 +111,7 @@ fn capsule_identity_and_preimage_have_versioned_archive_locks() {
     let identity_bytes = identity.to_archive_bytes().expect("archive identity");
     assert_eq!(
         identity_bytes.as_ref(),
-        CAPSULE_IDENTITY_RKYV_ARCHIVE_V1,
+        CAPSULE_IDENTITY_RKYV_ARCHIVE_V2,
         "an intentional identity representation change needs a new archive-version lock"
     );
 }

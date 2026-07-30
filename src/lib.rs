@@ -13,8 +13,8 @@
 //!   sole carrier of kind.
 //! - [`ContentAddressedHash`] — the pure-content 32-byte hash inside a
 //!   [`CapsuleIdentity`].
-//! - [`CapsuleIdentityPreimage`] — canonical encoded content bytes plus an
-//!   opaque, already-composed complete-NameTree pin hash.
+//! - [`CapsuleIdentityPreimage`] — canonical encoded content bytes, with no
+//!   spelling, projection, pin, or deployment material.
 //! - [`ContentHash`] — the existing generic, domain-typed hash used by current
 //!   per-item derivations.
 //! - [`IntegrityDigest`] / [`IntegrityEnvelope`] — domain-typed integrity
@@ -31,9 +31,10 @@
 //!   unambiguous canonical hexadecimal prefix and carries the hash domain in its
 //!   type.
 //!
-//! Whole-Capsule identity hashes only the canonical encoded content and the
-//! opaque complete-NameTree pin hash. Kind is never folded into those bytes; it
-//! exists only as the outer [`CapsuleIdentity`] variant.
+//! Whole-Capsule identity hashes only canonical encoded content. Kind is never
+//! folded into those bytes; it exists only as the outer [`CapsuleIdentity`]
+//! variant. NameTree projection metadata is a separate authenticated concern in
+//! higher-level crates.
 
 mod capsule;
 mod domain;

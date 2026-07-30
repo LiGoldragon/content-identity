@@ -1,9 +1,9 @@
 //! Whole-Capsule content identity.
 //!
-//! A Capsule hash is derived from exactly two inputs: canonical encoded content
-//! bytes and an opaque, already-composed complete-NameTree pin hash. The hash
-//! carries no kind, domain, or layout material. Kind exists only in the outer
-//! [`CapsuleIdentity`] variant.
+//! A Capsule hash is derived from exactly one input: canonical encoded content
+//! bytes. The hash carries no kind, domain, layout, spelling, projection, or
+//! deployment material. Kind exists only in the outer [`CapsuleIdentity`]
+//! variant.
 
 use std::fmt;
 
@@ -139,22 +139,18 @@ impl CapsuleIdentity {
     }
 }
 
-/// The two positional inputs to a whole-Capsule content hash.
+/// The single positional input to a whole-Capsule content hash.
 ///
-/// `CompleteNameTreePinHash` is deliberately generic and opaque. This crate
-/// neither composes nor verifies that pin; it only folds the caller-supplied
-/// canonical bytes into the Capsule preimage.
+/// Projection metadata is intentionally absent from this type. A caller cannot
+/// accidentally fold a NameTree pin, spelling, version, or live-slot value into
+/// immutable Capsule identity.
 #[derive(Clone, Debug, Eq, PartialEq, rkyv::Archive, rkyv::Deserialize, rkyv::Serialize)]
-pub struct CapsuleIdentityPreimage<CompleteNameTreePinHash>(Vec<u8>, CompleteNameTreePinHash);
+pub struct CapsuleIdentityPreimage(Vec<u8>);
 
-impl<CompleteNameTreePinHash> CapsuleIdentityPreimage<CompleteNameTreePinHash> {
-    /// Pair canonical encoded content bytes with an already-composed complete
-    /// NameTree pin hash.
-    pub fn new(
-        encoded_content: impl Into<Vec<u8>>,
-        complete_nametree_pin_hash: CompleteNameTreePinHash,
-    ) -> Self {
-        Self(encoded_content.into(), complete_nametree_pin_hash)
+impl CapsuleIdentityPreimage {
+    /// Wrap canonical encoded content bytes.
+    pub fn new(encoded_content: impl Into<Vec<u8>>) -> Self {
+        Self(encoded_content.into())
     }
 
     /// The canonical encoded content bytes.
@@ -162,21 +158,11 @@ impl<CompleteNameTreePinHash> CapsuleIdentityPreimage<CompleteNameTreePinHash> {
         &self.0
     }
 
-    /// The opaque, already-composed complete-NameTree pin hash.
-    pub const fn complete_nametree_pin_hash(&self) -> &CompleteNameTreePinHash {
-        &self.1
-    }
-}
-
-impl<CompleteNameTreePinHash> CapsuleIdentityPreimage<CompleteNameTreePinHash>
-where
-    CompleteNameTreePinHash: AsRef<[u8]>,
-{
-    /// Hash the two positional inputs without kind, domain, or layout material.
+    /// Hash the canonical content without kind, projection, domain, or layout
+    /// material.
     pub fn derive_content_addressed_hash(&self) -> ContentAddressedHash {
         let mut hasher = IdentityHasher::unprimed();
         hasher.update_length_prefixed(self.encoded_content());
-        hasher.update_length_prefixed(self.complete_nametree_pin_hash().as_ref());
         ContentAddressedHash::from_bytes(hasher.finalize_bytes())
     }
 }
