@@ -34,6 +34,7 @@ mod error;
 mod hasher;
 mod integrity;
 mod portable;
+mod true_name;
 
 pub use capsule::{
     CapsuleIdentity, CapsuleIdentityPreimage, CapsuleIdentityVariant, ContentAddressedHash,
@@ -44,3 +45,4 @@ pub use error::ArchiveError;
 pub use hasher::IdentityHasher;
 pub use integrity::IntegrityDigest;
 pub use portable::PortableArchive;
+pub use true_name::{TrueName, VerifiedCanonicalBody};
