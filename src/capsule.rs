@@ -34,6 +34,13 @@ impl ContentAddressedHash {
         Self(bytes)
     }
 
+    /// Derive the sole content identity from canonical encoded bytes.
+    pub fn derive(encoded_content: &[u8]) -> Self {
+        let mut hasher = IdentityHasher::unprimed();
+        hasher.update_length_prefixed(encoded_content);
+        Self::from_bytes(hasher.finalize_bytes())
+    }
+
     /// The full hash bytes.
     pub const fn bytes(&self) -> &[u8; 32] {
         &self.0
@@ -63,11 +70,8 @@ impl fmt::Debug for ContentAddressedHash {
     }
 }
 
-/// The identity of one whole Capsule.
-///
-/// `WholeLogos` is intentionally distinct from current per-item Logos
-/// [`ContentHash`](crate::ContentHash) values. Rust is a textual projection and
-/// has no variant here.
+/// The identity of one whole Capsule. Rust is a textual projection and has no
+/// variant here.
 #[derive(
     Clone,
     Copy,
@@ -161,8 +165,6 @@ impl CapsuleIdentityPreimage {
     /// Hash the canonical content without kind, projection, domain, or layout
     /// material.
     pub fn derive_content_addressed_hash(&self) -> ContentAddressedHash {
-        let mut hasher = IdentityHasher::unprimed();
-        hasher.update_length_prefixed(self.encoded_content());
-        ContentAddressedHash::from_bytes(hasher.finalize_bytes())
+        ContentAddressedHash::derive(self.encoded_content())
     }
 }

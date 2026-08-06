@@ -12,20 +12,20 @@ use rkyv::validation::Validator;
 use rkyv::validation::archive::ArchiveValidator;
 use rkyv::validation::shared::SharedValidator;
 
-use crate::domain::{HashDomain, LayoutVersion};
+use crate::domain::{IntegrityDomain, LayoutVersion};
 use crate::error::ArchiveError;
 use crate::integrity::IntegrityDigest;
 use crate::portable::PortableArchive;
 
 /// A payload sealed under a domain: its canonical bytes, the domain's layout
 /// version, and the digest that detects mutation.
-pub struct IntegrityEnvelope<Domain: HashDomain> {
+pub struct IntegrityEnvelope<Domain: IntegrityDomain> {
     layout: LayoutVersion,
     integrity: IntegrityDigest<Domain>,
     payload: AlignedVec,
 }
 
-impl<Domain: HashDomain> IntegrityEnvelope<Domain> {
+impl<Domain: IntegrityDomain> IntegrityEnvelope<Domain> {
     /// Seal already-canonical payload bytes: derive the digest under `Domain`
     /// and stamp the domain's layout version.
     pub fn seal(payload: AlignedVec) -> Self {

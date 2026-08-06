@@ -6,9 +6,6 @@
 //! sema-engine's `update_bytes` (`versioning.rs:299-302`) given a single home, so
 //! concatenations of variable-length fields cannot silently collide.
 
-use crate::domain::HashDomain;
-use crate::hash::ContentHash;
-
 /// A blake3 hasher that speaks the stack's folding conventions. It is the shared
 /// primitive underneath both blake3 domain disciplines: Core's derive-key form
 /// and sema-engine's plain-hasher-with-magic-prefix form both build on it.
@@ -53,10 +50,5 @@ impl IdentityHasher {
     /// The raw 32-byte digest.
     pub fn finalize_bytes(self) -> [u8; 32] {
         *self.inner.finalize().as_bytes()
-    }
-
-    /// The digest as a domain-typed content hash.
-    pub fn finalize<Domain: HashDomain>(self) -> ContentHash<Domain> {
-        ContentHash::from_bytes(self.finalize_bytes())
     }
 }

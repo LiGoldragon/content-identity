@@ -19,8 +19,7 @@ content.
 
 Kind, a domain tag, a layout version, spelling, NameTree projection metadata,
 and deployment state do not enter that preimage. The `WholeLogos` variant
-distinguishes complete Logos content from the existing domain-typed per-item
-Logos hashes.
+distinguishes complete Logos content.
 
 Per-variant constructors and `CapsuleIdentity::variant` expose the stable outer
 discriminator. Higher-level Protos contracts use that discriminator to couple a
@@ -31,32 +30,23 @@ define how module tables relate to Capsules.
 
 ## Integrity
 
-`IntegrityDigest<Domain>` is a separate domain-typed value for detecting byte
-changes. `IntegrityEnvelope<Domain>` carries canonical payload bytes, the
-domain's layout version, and that digest. Neither type is a Capsule identity.
-
-`ContentHash<Domain>` remains available for existing per-item derivations. Its
-continued presence preserves current behavior without deciding whether
-recursive per-item content identities should become part of the larger design.
-Retyping existing integrity-only values to `IntegrityDigest<Domain>` preserves
-both digest bytes and their rkyv representation.
+`IntegrityDigest<Domain>` is a separate `IntegrityDomain`-typed value for
+detecting byte changes. `IntegrityEnvelope<Domain>` carries canonical payload
+bytes, the domain's layout version, and that digest. Neither type is a Capsule
+identity.
 
 ## Other primitives
 
 - `PortableArchive` provides the shared validated rkyv round trip.
-- `HashDomain`, `DomainSeparation`, and `LayoutVersion` preserve existing
-  domain-typed derivations and storage-compatible integrity conventions.
+- `IntegrityDomain` and `LayoutVersion` define integrity metadata contexts.
 - `IdentityHasher` owns raw and length-prefixed BLAKE3 folding.
-- `ShortDisplay` is a transient resolver-scoped view of a full
-  `ContentHash<Domain>`. It has no archive surface and is never stored identity.
 
 ## Build and test
 
 ```sh
-nix flake check
+nix flake check --max-jobs 0
 cargo test
 ```
 
-Version 0.5.0 makes whole-Capsule identity content-only, separates NameTree
-projection metadata from immutable identity, and preserves existing per-item
-hash behavior.
+Version 0.6.0 provides one content identity: `ContentAddressedHash` over
+canonical encoded content.

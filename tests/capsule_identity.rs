@@ -1,19 +1,7 @@
 use content_identity::{
     CapsuleIdentity, CapsuleIdentityPreimage, CapsuleIdentityVariant, ContentAddressedHash,
-    DomainSeparation, HashDomain, LayoutVersion, PortableArchive,
+    PortableArchive,
 };
-use static_assertions::assert_type_ne_all;
-
-struct PerItemLogosDomain;
-
-impl HashDomain for PerItemLogosDomain {
-    fn separation() -> DomainSeparation {
-        DomainSeparation::Contextual {
-            context: "content-identity per-item logos type witness",
-            layout: LayoutVersion::new(1),
-        }
-    }
-}
 
 const CAPSULE_HASH_LOCK: [u8; 32] = [
     0x89, 0x6a, 0x19, 0x15, 0x5c, 0x73, 0x34, 0xd4, 0xba, 0x41, 0xf1, 0x4b, 0x34, 0x81, 0x12, 0xd8,
@@ -56,6 +44,15 @@ fn pure_content_hash_matches_the_single_framed_input_exactly() {
 }
 
 #[test]
+fn content_hash_constructor_is_the_same_single_derivation() {
+    let preimage = preimage();
+    assert_eq!(
+        ContentAddressedHash::derive(preimage.encoded_content()),
+        preimage.derive_content_addressed_hash()
+    );
+}
+
+#[test]
 fn kind_exists_only_in_the_outer_variant() {
     let hash = preimage().derive_content_addressed_hash();
     let ethos = CapsuleIdentity::ethos(hash);
@@ -70,16 +67,6 @@ fn kind_exists_only_in_the_outer_variant() {
     assert_eq!(ethos.content_addressed_hash(), hash);
     assert_eq!(nomos.content_addressed_hash(), hash);
     assert_eq!(whole_logos.content_addressed_hash(), hash);
-}
-
-#[test]
-fn whole_logos_identity_is_not_a_domain_typed_per_item_hash() {
-    let _ = PerItemLogosDomain;
-    assert_type_ne_all!(
-        CapsuleIdentity,
-        content_identity::ContentHash<PerItemLogosDomain>,
-        ContentAddressedHash
-    );
 }
 
 #[test]

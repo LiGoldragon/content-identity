@@ -15,21 +15,12 @@
 //!   [`CapsuleIdentity`].
 //! - [`CapsuleIdentityPreimage`] — canonical encoded content bytes, with no
 //!   spelling, projection, pin, or deployment material.
-//! - [`ContentHash`] — the existing generic, domain-typed hash used by current
-//!   per-item derivations.
 //! - [`IntegrityDigest`] / [`IntegrityEnvelope`] — domain-typed integrity
 //!   metadata, distinct from content identity.
-//! - [`HashDomain`] / [`DomainSeparation`] / [`LayoutVersion`] — typed,
-//!   layout-versioned hash domains that reconcile the stack's two blake3
-//!   conventions storage-safely: existing sema-engine domain strings become
-//!   `FrozenMagic` variants (byte-stable on-disk digests), new Core derivations
-//!   use layout-tagged `Contextual` domains.
+//! - [`IntegrityDomain`] / [`LayoutVersion`] — typed, layout-versioned integrity
+//!   metadata contexts.
 //! - [`IdentityHasher`] — the shared blake3 folding primitive, one home for the
 //!   length-prefix convention.
-//! - [`ShortDisplay`] / [`ShortDisplayResolver`] — a transient, resolver-scoped
-//!   display projection of a full content hash. It chooses the shortest
-//!   unambiguous canonical hexadecimal prefix and carries the hash domain in its
-//!   type.
 //!
 //! Whole-Capsule identity hashes only canonical encoded content. Kind is never
 //! folded into those bytes; it exists only as the outer [`CapsuleIdentity`]
@@ -40,20 +31,16 @@ mod capsule;
 mod domain;
 mod envelope;
 mod error;
-mod hash;
 mod hasher;
 mod integrity;
 mod portable;
-mod short_display;
 
 pub use capsule::{
     CapsuleIdentity, CapsuleIdentityPreimage, CapsuleIdentityVariant, ContentAddressedHash,
 };
-pub use domain::{DomainSeparation, HashDomain, LayoutVersion};
+pub use domain::{IntegrityDomain, LayoutVersion};
 pub use envelope::IntegrityEnvelope;
 pub use error::ArchiveError;
-pub use hash::ContentHash;
 pub use hasher::IdentityHasher;
 pub use integrity::IntegrityDigest;
 pub use portable::PortableArchive;
-pub use short_display::{ShortDisplay, ShortDisplayError, ShortDisplayResolver};

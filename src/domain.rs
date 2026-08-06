@@ -1,9 +1,4 @@
-//! Typed, layout-versioned domains for existing per-item hashes and integrity.
-//!
-//! A [`HashDomain`] is a marker type that names one closed hashing context. It
-//! reports a [`DomainSeparation`] — the reconciliation of the stack's two blake3
-//! conventions behind one type — and a [`LayoutVersion`]. "Which layout" lives in
-//! the type, never in a hand-remembered string suffix.
+//! Typed, layout-versioned domains for integrity metadata.
 
 use crate::hasher::IdentityHasher;
 
@@ -29,68 +24,20 @@ impl LayoutVersion {
     }
 }
 
-/// How a hash domain primes its blake3 pre-image. Two disciplines, one type — the
-/// storage-safe reconciliation of the stack's two blake3 conventions.
-///
-/// `Contextual` is the going-forward discipline: blake3's derive-key context plus
-/// an explicit, structured layout-version preamble. `FrozenMagic` is the
-/// storage-frozen discipline: a plain hasher whose first fold is a length-prefixed
-/// magic string that already encodes its own version in the string, reproducing
-/// sema-engine's exact on-disk domain strings so stored digests never move.
-pub enum DomainSeparation {
-    /// Derive-key context plus a structured layout-version preamble.
-    Contextual {
-        context: &'static str,
-        layout: LayoutVersion,
-    },
-    /// A length-prefixed magic string on a plain hasher; the layout is carried in
-    /// the string and reported here for inspection, never double-folded.
-    FrozenMagic {
-        magic: &'static [u8],
-        layout: LayoutVersion,
-    },
-}
+/// A closed, layout-versioned context for integrity metadata. This is separate
+/// from content identity: [`ContentAddressedHash`](crate::ContentAddressedHash)
+/// always hashes its sole content input without a domain.
+pub trait IntegrityDomain {
+    /// The native BLAKE3 derive-key context for this integrity discipline.
+    fn context() -> &'static str;
 
-impl DomainSeparation {
-    /// The layout revision this separation reports.
-    pub const fn layout_version(&self) -> LayoutVersion {
-        match self {
-            Self::Contextual { layout, .. } | Self::FrozenMagic { layout, .. } => *layout,
-        }
-    }
+    /// This integrity representation's layout revision.
+    fn layout_version() -> LayoutVersion;
 
-    /// A hasher primed with this domain's separation, ready for the pre-image
-    /// bytes. For `Contextual`, the layout preamble is already folded; for
-    /// `FrozenMagic`, the magic string is already folded length-prefixed.
-    pub fn begin(&self) -> IdentityHasher {
-        match self {
-            Self::Contextual { context, layout } => {
-                let mut hasher = IdentityHasher::keyed(context);
-                hasher.update_length_prefixed(&layout.little_endian());
-                hasher
-            }
-            Self::FrozenMagic { magic, .. } => {
-                let mut hasher = IdentityHasher::unprimed();
-                hasher.update_length_prefixed(magic);
-                hasher
-            }
-        }
-    }
-}
-
-/// A typed, closed, layout-versioned domain. A trait, not one enum, so each
-/// crate owns its own closed domain set while sharing the primitive: sema-engine
-/// keeps its exact existing domain strings as `FrozenMagic` variants (byte-stable
-/// on-disk digests), and each Core crate defines fresh `Contextual` domains
-/// without content-identity knowing about them. Whole-Capsule identities do not
-/// use this trait: their kind is an outer variant and their inner hash preimage
-/// is pure content.
-pub trait HashDomain {
-    /// This domain's separation discipline.
-    fn separation() -> DomainSeparation;
-
-    /// This domain's layout revision, read from its separation.
-    fn layout_version() -> LayoutVersion {
-        Self::separation().layout_version()
+    /// A hasher primed for this integrity discipline.
+    fn begin() -> IdentityHasher {
+        let mut hasher = IdentityHasher::keyed(Self::context());
+        hasher.update_length_prefixed(&Self::layout_version().little_endian());
+        hasher
     }
 }
