@@ -40,10 +40,6 @@ identity.
 - `PortableArchive` provides the shared validated rkyv round trip.
 - `IntegrityDomain` and `LayoutVersion` define integrity metadata contexts.
 - `IdentityHasher` owns raw and length-prefixed BLAKE3 folding.
-- `VerifiedCanonicalBody` is the owning codec's attestation that object bytes
-  are verified and canonical; `TrueName` derives the opaque deterministic name
-  of precisely those bytes.  References remain ordinary canonical body bytes:
-  this crate never resolves them.
 
 ## Build and test
 

@@ -1,6 +1,6 @@
 use content_identity::{
     CapsuleIdentity, CapsuleIdentityPreimage, CapsuleIdentityVariant, ContentAddressedHash,
-    PortableArchive, TrueName, VerifiedCanonicalBody,
+    PortableArchive,
 };
 
 const CAPSULE_HASH_LOCK: [u8; 32] = [
@@ -49,20 +49,6 @@ fn content_hash_constructor_is_the_same_single_derivation() {
     assert_eq!(
         ContentAddressedHash::derive(preimage.encoded_content()),
         preimage.derive_content_addressed_hash()
-    );
-}
-
-#[test]
-fn true_name_is_opaque_and_derived_only_from_verified_canonical_body() {
-    let body = VerifiedCanonicalBody::from_verified_bytes([0x10, 0x20, 0x30, 0x40]);
-    let same_body = VerifiedCanonicalBody::from_verified_bytes([0x10, 0x20, 0x30, 0x40]);
-    let changed_body = VerifiedCanonicalBody::from_verified_bytes([0x10, 0x20, 0x30, 0x41]);
-
-    assert_eq!(TrueName::derive(&body), TrueName::derive(&same_body));
-    assert_ne!(TrueName::derive(&body), TrueName::derive(&changed_body));
-    assert_eq!(
-        TrueName::derive(&body).content_identity(),
-        ContentAddressedHash::derive(body.bytes())
     );
 }
 
